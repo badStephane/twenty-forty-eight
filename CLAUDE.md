@@ -1,0 +1,73 @@
+# CLAUDE.md
+
+Guidance for Claude Code when working in this repository.
+
+## What this repository is
+
+A **greenfield coding exercise**: implement the game 2048 as a **Flutter/Dart** mobile app.
+
+The game itself is **not implemented yet** — the repo holds a scaffold plus the spec:
+- `README.md` — the exercise specification (requirements + bonus features)
+- `2048.01.png` — a reference screenshot of the target UI
+
+`README.md` is the authoritative requirements document. Read it before implementing anything; it defines the acceptance criteria.
+
+## Expected stack
+
+Flutter / Dart. The README links to Flutter's animation docs, and the project lives under `mobile-dev/`, so Flutter is the intended target rather than a web or native implementation. Confirm with the user before choosing anything else.
+
+**Note:** `flutter` and `dart` are not on `PATH` in this environment. Verify the toolchain is installed before trying to build or run; do not assume a build succeeded without running it.
+
+## Project layout
+
+The Dart-side scaffold is hand-written (the Flutter SDK was not available when it
+was created), so the **platform folders do not exist yet**:
+
+```
+lib/
+  main.dart          entry point
+  app.dart           MaterialApp, theme
+  ui/game_page.dart  placeholder screen (header, score tiles, board area)
+  game/              pure game logic — empty, this is where the engine goes
+test/widget_test.dart  smoke test
+pubspec.yaml, analysis_options.yaml, .gitignore
+```
+
+To generate `android/`, `ios/`, and any other platform targets once the SDK is
+installed, run `flutter create .` in the repo root. It adds the missing platform
+folders and leaves `lib/`, `test/` and `pubspec.yaml` in place.
+
+Keep `README.md` and `2048.01.png` — they are the spec, not generated output.
+
+## Commands
+
+```bash
+flutter pub get          # install dependencies
+flutter run              # run on a connected device/simulator
+flutter test             # run tests
+flutter analyze          # static analysis / lints
+dart format .            # format
+```
+
+## Domain requirements (from README.md)
+
+Core, all required:
+- 4x4 grid; tiles valued 2 or 4; game starts with 3–4 randomly placed tiles
+- Swipe in four directions; tiles slide as far as possible in that direction
+- Animated tile movement (not instant repaints)
+- Equal-valued colliding tiles merge into one of double value; score updates
+- A new tile spawns in a random empty slot after each move
+- Game over when no legal move exists (grid full and no equal adjacent tiles)
+- Restart button
+- Live **current** and **best** score display; best score updated at game over
+
+Bonus (optional): on-screen directional buttons, difficulty levels, configurable grid size (4x4/5x5/6x6), sound, responsive layout.
+
+## Implementation guidance
+
+- **Separate game logic from widgets.** The board, move resolution, merge rules and game-over detection are pure Dart and should be unit-testable without a widget tree. The README explicitly asks for best practices and documented decisions.
+- **Move resolution is the hard part.** A move is: compress → merge (one merge per tile per move) → compress. A tile created by a merge must not merge again in the same move. Cover this with tests.
+- **A move that changes nothing is not a move** — do not spawn a new tile and do not count it.
+- **Keep randomness injectable** (pass a `Random` or seed) so tests are deterministic.
+- **Best score needs persistence** to survive restarts; pick a storage approach (e.g. `shared_preferences`) and note the decision.
+- Follow the immutability rule from the global coding style: model board state as values returned from moves, not mutated in place.
