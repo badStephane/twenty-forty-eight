@@ -151,12 +151,15 @@ class _BoardViewState extends State<BoardView>
     for (int index = 0; index < widget.board.cells.length; index++) {
       final Tile? tile = widget.board.atIndex(index);
       if (tile == null) continue;
+      final int row = index ~/ widget.board.size;
+      final int col = index % widget.board.size;
       tiles.add(_positionedTile(
         id: tile.id,
         value: tile.value,
         left: _leftOf(index, gap, cell),
         top: _topOf(index, gap, cell),
         cell: cell,
+        semanticLabel: '${tile.value}, row ${row + 1}, column ${col + 1}',
       ));
     }
     return tiles;
@@ -170,6 +173,7 @@ class _BoardViewState extends State<BoardView>
     required double left,
     required double top,
     required double cell,
+    String? semanticLabel,
   }) {
     return Positioned(
       // Keyed by id AND value: an unchanged tile keeps its element and simply
@@ -180,7 +184,13 @@ class _BoardViewState extends State<BoardView>
       top: top,
       child: _PopIn(
         duration: BoardView.popDuration,
-        child: TileView(tile: Tile(id: id, value: value), size: cell),
+        child: Semantics(
+          // Only settled tiles are labelled: announcing every frame of a
+          // slide would flood a screen reader with noise.
+          label: semanticLabel,
+          excludeSemantics: semanticLabel != null,
+          child: TileView(tile: Tile(id: id, value: value), size: cell),
+        ),
       ),
     );
   }

@@ -23,18 +23,32 @@ class ScorePanel extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            Text(
-              '2048',
-              style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: _titleColour,
-                  ),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  '2048',
+                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: _titleColour,
+                      ),
+                ),
+              ),
             ),
             Row(
               children: <Widget>[
-                _ScoreTile(label: 'SCORE', value: score),
+                _ScoreTile(
+                  label: 'SCORE',
+                  value: score,
+                  semanticLabel: 'Score: $score',
+                ),
                 const SizedBox(width: 8),
-                _ScoreTile(label: 'BEST', value: bestScore),
+                _ScoreTile(
+                  label: 'BEST',
+                  value: bestScore,
+                  semanticLabel: 'Best score: $bestScore',
+                ),
               ],
             ),
           ],
@@ -64,15 +78,31 @@ class ScorePanel extends StatelessWidget {
 }
 
 class _ScoreTile extends StatelessWidget {
-  const _ScoreTile({required this.label, required this.value});
+  const _ScoreTile({
+    required this.label,
+    required this.value,
+    required this.semanticLabel,
+  });
 
   final String label;
   final int value;
+
+  /// Read instead of the children, which on their own announce as a bare
+  /// "SCORE" followed by a loose number.
+  final String semanticLabel;
 
   static const double _minWidth = 72;
 
   @override
   Widget build(BuildContext context) {
+    return Semantics(
+      label: semanticLabel,
+      excludeSemantics: true,
+      child: _tile(),
+    );
+  }
+
+  Widget _tile() {
     return Container(
       constraints: const BoxConstraints(minWidth: _minWidth),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
