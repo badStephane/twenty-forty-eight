@@ -20,10 +20,11 @@ class GameController extends ChangeNotifier {
   GameController({
     required TileSpawner spawner,
     required BestScoreStore bestScoreStore,
-    this.boardSize = defaultBoardSize,
+    int boardSize = defaultBoardSize,
     Board? initialBoard,
   })  : _spawner = spawner,
-        _bestScoreStore = bestScoreStore {
+        _bestScoreStore = bestScoreStore,
+        _boardSize = boardSize {
     final Board board = initialBoard ?? _spawner.initialBoard(boardSize);
     _state = GameState(
       board: board,
@@ -36,9 +37,15 @@ class GameController extends ChangeNotifier {
 
   static const int defaultBoardSize = 4;
 
+  /// Board sizes a player may pick between.
+  static const List<int> availableBoardSizes = <int>[4, 5, 6];
+
   final TileSpawner _spawner;
   final BestScoreStore _bestScoreStore;
-  final int boardSize;
+
+  int _boardSize;
+
+  int get boardSize => _boardSize;
 
   late GameState _state;
 
@@ -57,7 +64,7 @@ class GameController extends ChangeNotifier {
   /// rather than refusing to start.
   Future<void> loadBestScore() async {
     try {
-      final int best = await _bestScoreStore.load();
+      final int best = await _bestScoreStore.load(_boardSize);
       _state = _state.copyWith(bestScore: best);
       notifyListeners();
     } catch (error, stackTrace) {
@@ -96,22 +103,43 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  /// Starts a fresh game, keeping the best score.
+  /// Starts a fresh game on the current board size, keeping the best score.
   void restart() {
-    _lastMovements = <TileMovement>[];
-    _state = GameState(
-      board: _spawner.initialBoard(boardSize),
-      score: 0,
-      bestScore: _state.bestScore,
-      status: GameStatus.playing,
-    );
+    _dealFreshBoard(bestScore: _state.bestScore);
     notifyListeners();
+  }
+
+  /// Switches to a different board size and deals a fresh game.
+  ///
+  /// The best score is reloaded for the new size, since records are kept per
+  /// size. Does nothing when the size is already the current one, so tapping
+  /// the size you are on does not wipe your game.
+  Future<void> changeBoardSize(int size) async {
+    if (!availableBoardSizes.contains(size)) {
+      throw ArgumentError.value(size, 'size', 'Unsupported board size');
+    }
+    if (size == _boardSize) return;
+    _boardSize = size;
+    _dealFreshBoard(bestScore: 0);
+    notifyListeners();
+    await loadBestScore();
+  }
+
+  void _dealFreshBoard({required int bestScore}) {
+    _lastMovements = <TileMovement>[];
+    final Board board = _spawner.initialBoard(_boardSize);
+    _state = GameState(
+      board: board,
+      score: 0,
+      bestScore: bestScore,
+      status: board.hasMove ? GameStatus.playing : GameStatus.gameOver,
+    );
   }
 
   /// Writes the best score out. Failure is logged, never thrown at the player.
   Future<void> _persistBestScore() async {
     try {
-      await _bestScoreStore.save(_state.bestScore);
+      await _bestScoreStore.save(_boardSize, _state.bestScore);
     } catch (error, stackTrace) {
       debugPrint('Could not save the best score: $error\n$stackTrace');
     }

@@ -1,23 +1,24 @@
-/// Persists the best score across sessions.
+/// Persists the best score across sessions, one per board size.
 ///
-/// An interface so the game logic never depends on a storage plugin: tests use
-/// [InMemoryBestScoreStore], the app uses the `shared_preferences` one under
-/// `lib/data/`.
+/// Scores are kept per size because they are not comparable: a 6x6 board
+/// gives far more room to combine, so a single shared record would let one
+/// 6x6 game bury the 4x4 best for good.
 abstract class BestScoreStore {
-  Future<int> load();
+  Future<int> load(int boardSize);
 
-  Future<void> save(int score);
+  Future<void> save(int boardSize, int score);
 }
 
-/// A store that keeps the value for the lifetime of the process only.
+/// A store that keeps its values for the lifetime of the process only.
 class InMemoryBestScoreStore implements BestScoreStore {
-  InMemoryBestScoreStore([this._best = 0]);
+  InMemoryBestScoreStore([int initial = 0, int boardSize = 4])
+      : _best = <int, int>{boardSize: initial};
 
-  int _best;
-
-  @override
-  Future<int> load() async => _best;
+  final Map<int, int> _best;
 
   @override
-  Future<void> save(int score) async => _best = score;
+  Future<int> load(int boardSize) async => _best[boardSize] ?? 0;
+
+  @override
+  Future<void> save(int boardSize, int score) async => _best[boardSize] = score;
 }

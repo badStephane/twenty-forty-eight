@@ -11,10 +11,11 @@ import 'package:twenty_forty_eight/game/tile_spawner.dart';
 /// A store that fails on every call, to check the controller stays playable.
 class _FailingBestScoreStore implements BestScoreStore {
   @override
-  Future<int> load() async => throw Exception('load failed');
+  Future<int> load(int boardSize) async => throw Exception('load failed');
 
   @override
-  Future<void> save(int score) async => throw Exception('save failed');
+  Future<void> save(int boardSize, int score) async =>
+      throw Exception('save failed');
 }
 
 GameController buildController({
@@ -265,6 +266,62 @@ void main() {
       controller.restart();
 
       expect(controller.state.bestScore, 4);
+    });
+  });
+
+  group('GameController — board size', () {
+    test('starts on a 4x4 board by default', () {
+      final GameController controller = buildController();
+
+      expect(controller.boardSize, 4);
+      expect(controller.state.board.size, 4);
+    });
+
+    test('switching size deals a fresh board of that size', () async {
+      final GameController controller = buildController();
+
+      await controller.changeBoardSize(6);
+
+      expect(controller.boardSize, 6);
+      expect(controller.state.board.size, 6);
+      expect(controller.state.score, 0);
+    });
+
+    test('keeps a separate best score per size', () async {
+      final BestScoreStore store = InMemoryBestScoreStore();
+      await store.save(4, 900);
+      await store.save(6, 50);
+      final GameController controller = buildController(store: store);
+      await controller.loadBestScore();
+      expect(controller.state.bestScore, 900);
+
+      await controller.changeBoardSize(6);
+
+      // The 4x4 record must not follow the player onto a bigger board.
+      expect(controller.state.bestScore, 50);
+    });
+
+    test('choosing the size already in play leaves the game alone', () async {
+      final GameController controller = buildController(
+        initialBoard: Board.fromValues(<List<int>>[
+          <int>[2, 2, 0, 0],
+          <int>[0, 0, 0, 0],
+          <int>[0, 0, 0, 0],
+          <int>[0, 0, 0, 0],
+        ]),
+      );
+      controller.move(Direction.left);
+      final int scoreBefore = controller.state.score;
+
+      await controller.changeBoardSize(4);
+
+      expect(controller.state.score, scoreBefore);
+    });
+
+    test('refuses a size the game does not support', () {
+      final GameController controller = buildController();
+
+      expect(() => controller.changeBoardSize(3), throwsArgumentError);
     });
   });
 
