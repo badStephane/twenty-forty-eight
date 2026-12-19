@@ -4,17 +4,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../game/best_score_store.dart';
+import '../game/board.dart';
 import '../game/direction.dart';
 import '../game/game_controller.dart';
+import '../game/game_state.dart';
 import '../game/tile_spawner.dart';
 import 'board_view.dart';
+import 'game_over_overlay.dart';
 import 'score_panel.dart';
 
 /// The game screen: owns the controller and turns gestures into moves.
 class GamePage extends StatefulWidget {
-  const GamePage({required this.bestScoreStore, super.key});
+  const GamePage({
+    required this.bestScoreStore,
+    this.initialBoard,
+    super.key,
+  });
 
   final BestScoreStore bestScoreStore;
+
+  /// Opening position, instead of a random deal.
+  ///
+  /// Restores a saved game, and lets tests start from a chosen board.
+  final Board? initialBoard;
 
   @override
   State<GamePage> createState() => _GamePageState();
@@ -26,6 +38,10 @@ class _GamePageState extends State<GamePage> {
 
   static const double _screenPadding = 16;
 
+  /// Most of the row the board may take when laid out side by side, leaving
+  /// the rest to the score panel.
+  static const double _maxBoardShareOfWidth = 0.55;
+
   late final GameController _controller;
   final FocusNode _focusNode = FocusNode();
 
@@ -36,6 +52,7 @@ class _GamePageState extends State<GamePage> {
     _controller = GameController(
       spawner: TileSpawner(random: Random()),
       bestScoreStore: widget.bestScoreStore,
+      initialBoard: widget.initialBoard,
     );
     _controller.loadBestScore();
   }
@@ -90,27 +107,18 @@ class _GamePageState extends State<GamePage> {
               child: ListenableBuilder(
                 listenable: _controller,
                 builder: (BuildContext context, Widget? child) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: <Widget>[
-                      ScorePanel(
-                        score: _controller.state.score,
-                        bestScore: _controller.state.bestScore,
-                        onRestart: _controller.restart,
-                      ),
-                      const SizedBox(height: 20),
-                      // Expanded + Center lets the square board shrink to the
-                      // largest size that fits BOTH axes. Laid out at its
-                      // natural full width it overflows any short screen.
-                      Expanded(
-                        child: Center(
-                          child: BoardView(
-                            board: _controller.state.board,
-                            movements: _controller.lastMovements,
-                          ),
-                        ),
-                      ),
-                    ],
+                  return LayoutBuilder(
+                    builder: (
+                      BuildContext context,
+                      BoxConstraints constraints,
+                    ) {
+                      // Side by side when the screen is wider than it is
+                      // tall: stacked, the board would be squeezed to a
+                      // sliver in landscape.
+                      final bool isWide =
+                          constraints.maxWidth > constraints.maxHeight;
+                      return isWide ? _wideLayout(constraints) : _tallLayout();
+                    },
                   );
                 },
               ),
@@ -118,6 +126,67 @@ class _GamePageState extends State<GamePage> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _tallLayout() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        _panel(),
+        const SizedBox(height: 20),
+        // Top-aligned rather than centred: centring left a wide empty band
+        // under the header on a tall phone.
+        Expanded(
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: _boardWithOverlay(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _wideLayout(BoxConstraints constraints) {
+    // Bounded on both axes: left to its natural size the square board ate the
+    // whole row and squeezed the score panel until it overflowed.
+    final double side = min(
+      constraints.maxHeight,
+      constraints.maxWidth * _maxBoardShareOfWidth,
+    );
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Expanded(child: _panel()),
+        const SizedBox(width: 20),
+        SizedBox.square(dimension: side, child: _boardWithOverlay()),
+      ],
+    );
+  }
+
+  Widget _panel() {
+    return ScorePanel(
+      score: _controller.state.score,
+      bestScore: _controller.state.bestScore,
+      onRestart: _controller.restart,
+    );
+  }
+
+  Widget _boardWithOverlay() {
+    final GameState state = _controller.state;
+    return Stack(
+      children: <Widget>[
+        BoardView(
+          board: state.board,
+          movements: _controller.lastMovements,
+        ),
+        if (state.isGameOver)
+          GameOverOverlay(
+            score: state.score,
+            isBest: state.score > 0 && state.score >= state.bestScore,
+            onRestart: _controller.restart,
+          ),
+      ],
     );
   }
 }
