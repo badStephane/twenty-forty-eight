@@ -7,6 +7,7 @@ import 'board.dart';
 class TileMovement {
   const TileMovement({
     required this.tileId,
+    required this.value,
     required this.from,
     required this.to,
     this.isMerged = false,
@@ -14,6 +15,14 @@ class TileMovement {
   });
 
   final int tileId;
+
+  /// The tile's value *before* the move.
+  ///
+  /// The view draws the tile sliding with this value and only shows the
+  /// doubled one once it has arrived, which is what makes a merge read as two
+  /// tiles meeting rather than one number changing in mid-air.
+  final int value;
+
   final int from;
   final int to;
 

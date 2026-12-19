@@ -160,12 +160,14 @@ class Board {
         gained += merged.value;
         movements.add(TileMovement(
           tileId: current.tile.id,
+          value: current.tile.value,
           from: current.from,
           to: destination,
           isMerged: true,
         ));
         movements.add(TileMovement(
           tileId: absorbed.tile.id,
+          value: absorbed.tile.value,
           from: absorbed.from,
           to: destination,
           isAbsorbed: true,
@@ -175,6 +177,7 @@ class Board {
         target[destination] = current.tile;
         movements.add(TileMovement(
           tileId: current.tile.id,
+          value: current.tile.value,
           from: current.from,
           to: destination,
         ));
