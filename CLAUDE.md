@@ -62,6 +62,35 @@ flutter analyze          # static analysis / lints
 dart format .            # format
 ```
 
+## Verifying best-score persistence
+
+Verified on the iPhone 13 simulator on 2026-12-19: a score written by one
+launch was read back and displayed by the next.
+
+Three traps make this easy to "disprove" by accident. All three produced a
+false failure before the check was done properly:
+
+1. `flutter test integration_test` installs the app fresh for each run **and
+   uninstalls it afterwards**, wiping the container. Two such runs can never
+   demonstrate persistence.
+2. `xcrun simctl install` creates a **new** container, so anything seeded
+   before a reinstall is gone. Check the container UUID with
+   `xcrun simctl get_app_container <udid> <bundle id> data` — if it changed,
+   the data did not survive for that reason, not because of the code.
+3. Seeding with `xcrun simctl spawn <udid> defaults write ...` does **not**
+   work: `shared_preferences` 2.5 does not read the value back, whatever
+   `defaults read` reports. Only a write made by the plugin itself counts.
+
+The procedure that does work, without reinstalling between the two launches:
+add a temporary probe in `main()` that reads the score and writes a marker
+value only when it reads 0, build and install once, then launch, terminate
+and launch again. The marker showing on the second launch can only have come
+from storage. Remove the probe afterwards.
+
+`integration_test/best_score_persistence_test.dart` covers what a single
+launch allows: that a saved value survives `prefs.reload()`, which re-reads
+through the platform channel rather than the Dart-side cache.
+
 ## Domain requirements (from README.md)
 
 Core, all required:
