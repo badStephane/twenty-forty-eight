@@ -9,7 +9,9 @@ import '../game/direction.dart';
 import '../game/game_controller.dart';
 import '../game/game_state.dart';
 import '../game/tile_spawner.dart';
+import 'board_size_selector.dart';
 import 'board_view.dart';
+import 'direction_pad.dart';
 import 'game_over_overlay.dart';
 import 'score_panel.dart';
 
@@ -134,7 +136,9 @@ class _GamePageState extends State<GamePage> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
         _panel(),
-        const SizedBox(height: 20),
+        const SizedBox(height: 12),
+        _sizeSelector(),
+        const SizedBox(height: 16),
         // Top-aligned rather than centred: centring left a wide empty band
         // under the header on a tall phone.
         Expanded(
@@ -143,6 +147,8 @@ class _GamePageState extends State<GamePage> {
             child: _boardWithOverlay(),
           ),
         ),
+        const SizedBox(height: 8),
+        Center(child: DirectionPad(onMove: _controller.move)),
       ],
     );
   }
@@ -157,10 +163,33 @@ class _GamePageState extends State<GamePage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
-        Expanded(child: _panel()),
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                _panel(),
+                const SizedBox(height: 12),
+                _sizeSelector(),
+                const SizedBox(height: 12),
+                Center(child: DirectionPad(onMove: _controller.move)),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(width: 20),
         SizedBox.square(dimension: side, child: _boardWithOverlay()),
       ],
+    );
+  }
+
+  Widget _sizeSelector() {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: BoardSizeSelector(
+        selected: _controller.boardSize,
+        onChanged: _controller.changeBoardSize,
+      ),
     );
   }
 
