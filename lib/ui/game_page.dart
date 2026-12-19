@@ -104,7 +104,10 @@ class _GamePageState extends State<GamePage> {
                       // natural full width it overflows any short screen.
                       Expanded(
                         child: Center(
-                          child: BoardView(board: _controller.state.board),
+                          child: BoardView(
+                            board: _controller.state.board,
+                            movements: _controller.lastMovements,
+                          ),
                         ),
                       ),
                     ],

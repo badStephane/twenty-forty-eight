@@ -1,24 +1,68 @@
 import 'package:flutter/material.dart';
 
 import '../game/board.dart';
+import '../game/move_result.dart';
 import '../game/tile.dart';
 import 'tile_view.dart';
 
-/// Draws the grid and the tiles sitting on it.
+/// Draws the grid, and animates the tiles across it.
 ///
-/// Tiles are absolutely positioned in a [Stack] rather than laid out in rows.
-/// That costs nothing today and is what lets Sprint 4 animate a tile from one
-/// cell to another: only the Positioned becomes an AnimatedPositioned.
-class BoardView extends StatelessWidget {
-  const BoardView({required this.board, super.key});
+/// A move plays in two acts. While the slide runs, the board shown is the one
+/// described by [movements]: every tile that existed before the move, drawn at
+/// its pre-merge value, travelling from its old cell to its new one. Once the
+/// slide ends the widget switches to [board], which is where the merged values
+/// and the newly spawned tile appear. That ordering is what makes a merge read
+/// as two tiles meeting, and a new tile as arriving after the dust settles.
+class BoardView extends StatefulWidget {
+  const BoardView({
+    required this.board,
+    required this.movements,
+    super.key,
+  });
 
   final Board board;
 
+  /// Movements of the move that produced [board]; empty for a fresh deal.
+  final List<TileMovement> movements;
+
+  static const Duration slideDuration = Duration(milliseconds: 120);
+  static const Duration popDuration = Duration(milliseconds: 140);
+
+  @override
+  State<BoardView> createState() => _BoardViewState();
+}
+
+class _BoardViewState extends State<BoardView>
+    with SingleTickerProviderStateMixin {
   /// Gap between cells, as a share of the board's side.
   static const double _gapFactor = 0.025;
 
   static const Color _boardColour = Color(0xFFBBADA0);
   static const Color _emptyCellColour = Color(0xFFCDC1B4);
+
+  late final AnimationController _slide = AnimationController(
+    vsync: this,
+    duration: BoardView.slideDuration,
+  );
+
+  List<TileMovement> _playing = <TileMovement>[];
+
+  @override
+  void didUpdateWidget(BoardView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // A no-op swipe returns the very same board instance, so identity is
+    // exactly the right test for "something happened".
+    if (identical(widget.board, oldWidget.board)) return;
+    if (widget.movements.isEmpty) return;
+    _playing = widget.movements;
+    _slide.forward(from: 0);
+  }
+
+  @override
+  void dispose() {
+    _slide.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,18 +72,26 @@ class BoardView extends StatelessWidget {
         builder: (BuildContext context, BoxConstraints constraints) {
           final double side = constraints.maxWidth;
           final double gap = side * _gapFactor;
-          final double cell = (side - gap * (board.size + 1)) / board.size;
+          final double cell =
+              (side - gap * (widget.board.size + 1)) / widget.board.size;
 
           return Container(
             decoration: BoxDecoration(
               color: _boardColour,
               borderRadius: BorderRadius.circular(gap * 1.5),
             ),
-            child: Stack(
-              children: <Widget>[
-                ..._emptyCells(gap, cell),
-                ..._tiles(gap, cell),
-              ],
+            child: AnimatedBuilder(
+              animation: _slide,
+              builder: (BuildContext context, Widget? child) {
+                return Stack(
+                  children: <Widget>[
+                    ..._emptyCells(gap, cell),
+                    ..._slide.isAnimating
+                        ? _slidingTiles(gap, cell)
+                        : _settledTiles(gap, cell),
+                  ],
+                );
+              },
             ),
           );
         },
@@ -50,11 +102,17 @@ class BoardView extends StatelessWidget {
   double _offsetFor(int index, double gap, double cell) =>
       gap + index * (cell + gap);
 
+  double _leftOf(int cellIndex, double gap, double cell) =>
+      _offsetFor(cellIndex % widget.board.size, gap, cell);
+
+  double _topOf(int cellIndex, double gap, double cell) =>
+      _offsetFor(cellIndex ~/ widget.board.size, gap, cell);
+
   /// The hollow grid drawn under the tiles.
   List<Widget> _emptyCells(double gap, double cell) {
     return <Widget>[
-      for (int row = 0; row < board.size; row++)
-        for (int col = 0; col < board.size; col++)
+      for (int row = 0; row < widget.board.size; row++)
+        for (int col = 0; col < widget.board.size; col++)
           Positioned(
             left: _offsetFor(col, gap, cell),
             top: _offsetFor(row, gap, cell),
@@ -70,24 +128,83 @@ class BoardView extends StatelessWidget {
     ];
   }
 
-  List<Widget> _tiles(double gap, double cell) {
+  /// Tiles mid-move, interpolated between their old and new cell.
+  List<Widget> _slidingTiles(double gap, double cell) {
+    final double t = Curves.easeOut.transform(_slide.value);
+    return <Widget>[
+      for (final TileMovement move in _playing)
+        _positionedTile(
+          id: move.tileId,
+          value: move.value,
+          left: _lerp(
+              _leftOf(move.from, gap, cell), _leftOf(move.to, gap, cell), t),
+          top: _lerp(
+              _topOf(move.from, gap, cell), _topOf(move.to, gap, cell), t),
+          cell: cell,
+        ),
+    ];
+  }
+
+  /// Tiles at rest, read straight off the board.
+  List<Widget> _settledTiles(double gap, double cell) {
     final List<Widget> tiles = <Widget>[];
-    for (int row = 0; row < board.size; row++) {
-      for (int col = 0; col < board.size; col++) {
-        final Tile? tile = board.at(row, col);
-        if (tile == null) continue;
-        tiles.add(
-          Positioned(
-            // Keyed by tile id, not by cell, so Flutter follows a tile as it
-            // travels instead of rebuilding whatever sits in a given cell.
-            key: ValueKey<int>(tile.id),
-            left: _offsetFor(col, gap, cell),
-            top: _offsetFor(row, gap, cell),
-            child: TileView(tile: tile, size: cell),
-          ),
-        );
-      }
+    for (int index = 0; index < widget.board.cells.length; index++) {
+      final Tile? tile = widget.board.atIndex(index);
+      if (tile == null) continue;
+      tiles.add(_positionedTile(
+        id: tile.id,
+        value: tile.value,
+        left: _leftOf(index, gap, cell),
+        top: _topOf(index, gap, cell),
+        cell: cell,
+      ));
     }
     return tiles;
+  }
+
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+  Widget _positionedTile({
+    required int id,
+    required int value,
+    required double left,
+    required double top,
+    required double cell,
+  }) {
+    return Positioned(
+      // Keyed by id AND value: an unchanged tile keeps its element and simply
+      // moves, while a tile whose value just doubled gets a fresh one and so
+      // replays the pop. That is the merge feedback, for free.
+      key: ValueKey<String>('$id-$value'),
+      left: left,
+      top: top,
+      child: _PopIn(
+        duration: BoardView.popDuration,
+        child: TileView(tile: Tile(id: id, value: value), size: cell),
+      ),
+    );
+  }
+}
+
+/// Scales its child up once, when it first enters the tree.
+class _PopIn extends StatelessWidget {
+  const _PopIn({required this.child, required this.duration});
+
+  final Widget child;
+  final Duration duration;
+
+  static const double _from = 0.7;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(begin: _from, end: 1),
+      duration: duration,
+      curve: Curves.easeOutBack,
+      builder: (BuildContext context, double scale, Widget? child) {
+        return Transform.scale(scale: scale, child: child);
+      },
+      child: child,
+    );
   }
 }
