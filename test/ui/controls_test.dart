@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twenty_forty_eight/app.dart';
@@ -51,16 +50,6 @@ void main() {
       ]) {
         expect(find.byTooltip(label), findsOneWidget);
       }
-    });
-
-    testWidgets('appears on desktop, where there is nothing to swipe with',
-        (WidgetTester tester) async {
-      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
-      addTearDown(() => debugDefaultTargetPlatformOverride = null);
-
-      await pumpGame(tester);
-
-      expect(find.byTooltip('Move left'), findsOneWidget);
     });
 
     testWidgets('a button press moves the tiles', (WidgetTester tester) async {

@@ -1,6 +1,5 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -192,17 +191,12 @@ class _GamePageState extends State<GamePage> {
 
   /// Whether to show the on-screen arrows.
   ///
-  /// On a touch device a swipe is the natural control and the pad only steals
-  /// room from the board — except under a screen reader, which swallows swipe
-  /// gestures for its own navigation and would otherwise leave the game
-  /// unplayable. Off touch, there is nothing to swipe with, so the pad stays.
-  bool _showDirectionPad(BuildContext context) {
-    if (MediaQuery.of(context).accessibleNavigation) return true;
-    return switch (defaultTargetPlatform) {
-      TargetPlatform.iOS || TargetPlatform.android => false,
-      _ => true,
-    };
-  }
+  /// The game targets phones, where a swipe is the control and the pad would
+  /// only steal room from the board. The one exception is a screen reader,
+  /// which swallows swipe gestures for its own navigation and would otherwise
+  /// leave the game unplayable.
+  bool _showDirectionPad(BuildContext context) =>
+      MediaQuery.of(context).accessibleNavigation;
 
   Widget _sizeSelector() {
     return Align(

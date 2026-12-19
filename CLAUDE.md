@@ -12,6 +12,19 @@ The game itself is **not implemented yet** — the repo holds a scaffold plus th
 
 `README.md` is the authoritative requirements document. Read it before implementing anything; it defines the acceptance criteria.
 
+## Scope: mobile only
+
+The target is phones, iOS and Android. Only `ios/` and `android/` platform
+folders exist, and there is no plan to add web or desktop ones.
+
+Practical consequences, decided 2026-12-19:
+- Swiping is the control. The on-screen arrow pad shows **only** when a screen
+  reader is active, since VoiceOver and TalkBack swallow swipe gestures for
+  their own navigation and would otherwise make the game unplayable.
+- Arrow-key handling is kept for iPads with a hardware keyboard; it is not
+  there for desktop.
+- Landscape still matters: phones rotate, so the side-by-side layout stays.
+
 ## Expected stack
 
 Flutter / Dart. The README links to Flutter's animation docs, and the project lives under `mobile-dev/`, so Flutter is the intended target rather than a web or native implementation. Confirm with the user before choosing anything else.
