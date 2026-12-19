@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'data/shared_preferences_best_score_store.dart';
+import 'game/best_score_store.dart';
 import 'ui/game_page.dart';
 
-/// Root widget: owns theming and routing for the game.
+/// Root widget: owns theming and hands the game its storage.
 class TwentyFortyEightApp extends StatelessWidget {
-  const TwentyFortyEightApp({super.key});
+  const TwentyFortyEightApp({required this.bestScoreStore, super.key});
+
+  /// Injected rather than built here, so tests can supply an in-memory store.
+  final BestScoreStore bestScoreStore;
+
+  factory TwentyFortyEightApp.withPersistentStore() => TwentyFortyEightApp(
+        bestScoreStore: SharedPreferencesBestScoreStore(),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -16,7 +25,7 @@ class TwentyFortyEightApp extends StatelessWidget {
         scaffoldBackgroundColor: const Color(0xFFFAF8EF),
         useMaterial3: true,
       ),
-      home: const GamePage(),
+      home: GamePage(bestScoreStore: bestScoreStore),
     );
   }
 }

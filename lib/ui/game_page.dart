@@ -1,118 +1,117 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-/// Placeholder shell for the game screen.
-///
-/// Scaffolding only: it lays out the three regions the spec calls for
-/// (title, score row, board) plus the restart control, so the structure is in
-/// place before the game engine under `lib/game/` exists. None of it is wired
-/// to state yet.
-class GamePage extends StatelessWidget {
-  const GamePage({super.key});
+import '../game/best_score_store.dart';
+import '../game/direction.dart';
+import '../game/game_controller.dart';
+import '../game/tile_spawner.dart';
+import 'board_view.dart';
+import 'score_panel.dart';
 
-  static const double _boardPadding = 16;
+/// The game screen: owns the controller and turns gestures into moves.
+class GamePage extends StatefulWidget {
+  const GamePage({required this.bestScoreStore, super.key});
+
+  final BestScoreStore bestScoreStore;
+
+  @override
+  State<GamePage> createState() => _GamePageState();
+}
+
+class _GamePageState extends State<GamePage> {
+  /// Below this speed a drag is treated as a stray touch, not a swipe.
+  static const double _minSwipeVelocity = 100;
+
+  static const double _screenPadding = 16;
+
+  late final GameController _controller;
+  final FocusNode _focusNode = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    // The page creates the controller, so it is also the one that disposes it.
+    _controller = GameController(
+      spawner: TileSpawner(random: Random()),
+      bestScoreStore: widget.bestScoreStore,
+    );
+    _controller.loadBestScore();
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _onHorizontalDragEnd(DragEndDetails details) {
+    final double velocity = details.primaryVelocity ?? 0;
+    if (velocity.abs() < _minSwipeVelocity) return;
+    _controller.move(velocity > 0 ? Direction.right : Direction.left);
+  }
+
+  void _onVerticalDragEnd(DragEndDetails details) {
+    final double velocity = details.primaryVelocity ?? 0;
+    if (velocity.abs() < _minSwipeVelocity) return;
+    _controller.move(velocity > 0 ? Direction.down : Direction.up);
+  }
+
+  /// Arrow keys, so the game is playable on desktop and web while developing.
+  void _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent) return;
+    final Direction? direction = switch (event.logicalKey) {
+      LogicalKeyboardKey.arrowLeft => Direction.left,
+      LogicalKeyboardKey.arrowRight => Direction.right,
+      LogicalKeyboardKey.arrowUp => Direction.up,
+      LogicalKeyboardKey.arrowDown => Direction.down,
+      _ => null,
+    };
+    if (direction != null) _controller.move(direction);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(_boardPadding),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: <Widget>[
-              _Header(),
-              SizedBox(height: _boardPadding),
-              Expanded(child: _BoardPlaceholder()),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: <Widget>[
-        Text(
-          '2048',
-          style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF776E65),
+        child: KeyboardListener(
+          focusNode: _focusNode,
+          autofocus: true,
+          onKeyEvent: _onKey,
+          child: GestureDetector(
+            onHorizontalDragEnd: _onHorizontalDragEnd,
+            onVerticalDragEnd: _onVerticalDragEnd,
+            // Without this the detector only sees drags that start on a tile.
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: const EdgeInsets.all(_screenPadding),
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (BuildContext context, Widget? child) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      ScorePanel(
+                        score: _controller.state.score,
+                        bestScore: _controller.state.bestScore,
+                        onRestart: _controller.restart,
+                      ),
+                      const SizedBox(height: 20),
+                      // Expanded + Center lets the square board shrink to the
+                      // largest size that fits BOTH axes. Laid out at its
+                      // natural full width it overflows any short screen.
+                      Expanded(
+                        child: Center(
+                          child: BoardView(board: _controller.state.board),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
-        ),
-        const Row(
-          children: <Widget>[
-            _ScoreTile(label: 'SCORE', value: '0'),
-            SizedBox(width: 8),
-            _ScoreTile(label: 'BEST', value: '0'),
-          ],
-        ),
-      ],
-    );
-  }
-}
-
-class _ScoreTile extends StatelessWidget {
-  const _ScoreTile({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFFBBADA0),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Column(
-        children: <Widget>[
-          Text(
-            label,
-            style: const TextStyle(
-              color: Color(0xFFEEE4DA),
-              fontSize: 12,
-              fontWeight: FontWeight.bold,
             ),
-          ),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _BoardPlaceholder extends StatelessWidget {
-  const _BoardPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: AspectRatio(
-        aspectRatio: 1,
-        child: Container(
-          decoration: BoxDecoration(
-            color: const Color(0xFFBBADA0),
-            borderRadius: BorderRadius.circular(8),
-          ),
-          alignment: Alignment.center,
-          child: const Text(
-            'Board goes here',
-            style: TextStyle(color: Color(0xFFEEE4DA)),
           ),
         ),
       ),
