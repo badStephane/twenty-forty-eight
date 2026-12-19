@@ -1,5 +1,6 @@
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -119,7 +120,9 @@ class _GamePageState extends State<GamePage> {
                       // sliver in landscape.
                       final bool isWide =
                           constraints.maxWidth > constraints.maxHeight;
-                      return isWide ? _wideLayout(constraints) : _tallLayout();
+                      return isWide
+                          ? _wideLayout(context, constraints)
+                          : _tallLayout(context);
                     },
                   );
                 },
@@ -131,7 +134,7 @@ class _GamePageState extends State<GamePage> {
     );
   }
 
-  Widget _tallLayout() {
+  Widget _tallLayout(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
@@ -147,13 +150,15 @@ class _GamePageState extends State<GamePage> {
             child: _boardWithOverlay(),
           ),
         ),
-        const SizedBox(height: 8),
-        Center(child: DirectionPad(onMove: _controller.move)),
+        if (_showDirectionPad(context)) ...<Widget>[
+          const SizedBox(height: 8),
+          Center(child: DirectionPad(onMove: _controller.move)),
+        ],
       ],
     );
   }
 
-  Widget _wideLayout(BoxConstraints constraints) {
+  Widget _wideLayout(BuildContext context, BoxConstraints constraints) {
     // Bounded on both axes: left to its natural size the square board ate the
     // whole row and squeezed the score panel until it overflowed.
     final double side = min(
@@ -171,8 +176,10 @@ class _GamePageState extends State<GamePage> {
                 _panel(),
                 const SizedBox(height: 12),
                 _sizeSelector(),
-                const SizedBox(height: 12),
-                Center(child: DirectionPad(onMove: _controller.move)),
+                if (_showDirectionPad(context)) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Center(child: DirectionPad(onMove: _controller.move)),
+                ],
               ],
             ),
           ),
@@ -181,6 +188,20 @@ class _GamePageState extends State<GamePage> {
         SizedBox.square(dimension: side, child: _boardWithOverlay()),
       ],
     );
+  }
+
+  /// Whether to show the on-screen arrows.
+  ///
+  /// On a touch device a swipe is the natural control and the pad only steals
+  /// room from the board — except under a screen reader, which swallows swipe
+  /// gestures for its own navigation and would otherwise leave the game
+  /// unplayable. Off touch, there is nothing to swipe with, so the pad stays.
+  bool _showDirectionPad(BuildContext context) {
+    if (MediaQuery.of(context).accessibleNavigation) return true;
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.android => false,
+      _ => true,
+    };
   }
 
   Widget _sizeSelector() {

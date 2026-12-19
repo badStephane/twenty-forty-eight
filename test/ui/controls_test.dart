@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twenty_forty_eight/app.dart';
 import 'package:twenty_forty_eight/game/best_score_store.dart';
@@ -9,11 +11,15 @@ Future<void> pumpGame(
   WidgetTester tester, {
   Board? board,
   BestScoreStore? store,
+  bool accessibleNavigation = false,
 }) async {
   await tester.pumpWidget(
-    TwentyFortyEightApp(
-      bestScoreStore: store ?? InMemoryBestScoreStore(),
-      initialBoard: board,
+    MediaQuery(
+      data: MediaQueryData(accessibleNavigation: accessibleNavigation),
+      child: TwentyFortyEightApp(
+        bestScoreStore: store ?? InMemoryBestScoreStore(),
+        initialBoard: board,
+      ),
     ),
   );
   await tester.pumpAndSettle();
@@ -26,8 +32,16 @@ List<int> tileValues(WidgetTester tester) => tester
 
 void main() {
   group('Direction pad', () {
-    testWidgets('offers all four directions', (WidgetTester tester) async {
+    testWidgets('stays hidden on a phone, where swiping is the control',
+        (WidgetTester tester) async {
       await pumpGame(tester);
+
+      expect(find.byTooltip('Move left'), findsNothing);
+    });
+
+    testWidgets('appears under a screen reader, which swallows swipes',
+        (WidgetTester tester) async {
+      await pumpGame(tester, accessibleNavigation: true);
 
       for (final String label in <String>[
         'Move up',
@@ -39,9 +53,20 @@ void main() {
       }
     });
 
+    testWidgets('appears on desktop, where there is nothing to swipe with',
+        (WidgetTester tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.macOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      await pumpGame(tester);
+
+      expect(find.byTooltip('Move left'), findsOneWidget);
+    });
+
     testWidgets('a button press moves the tiles', (WidgetTester tester) async {
       await pumpGame(
         tester,
+        accessibleNavigation: true,
         board: Board.fromValues(<List<int>>[
           <int>[2, 2, 0, 0],
           <int>[0, 0, 0, 0],
