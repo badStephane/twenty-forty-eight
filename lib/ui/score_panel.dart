@@ -1,0 +1,105 @@
+import 'package:flutter/material.dart';
+
+/// The game's title, the two live scores and the restart control.
+class ScorePanel extends StatelessWidget {
+  const ScorePanel({
+    required this.score,
+    required this.bestScore,
+    required this.onRestart,
+    super.key,
+  });
+
+  final int score;
+  final int bestScore;
+  final VoidCallback onRestart;
+
+  static const Color _titleColour = Color(0xFF776E65);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            Text(
+              '2048',
+              style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.bold,
+                    color: _titleColour,
+                  ),
+            ),
+            Row(
+              children: <Widget>[
+                _ScoreTile(label: 'SCORE', value: score),
+                const SizedBox(width: 8),
+                _ScoreTile(label: 'BEST', value: bestScore),
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: <Widget>[
+            const Flexible(
+              child: Text(
+                'Swipe to move the tiles',
+                style: TextStyle(color: _titleColour),
+              ),
+            ),
+            FilledButton(
+              onPressed: onRestart,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF8F7A66),
+              ),
+              child: const Text('New game'),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ScoreTile extends StatelessWidget {
+  const _ScoreTile({required this.label, required this.value});
+
+  final String label;
+  final int value;
+
+  static const double _minWidth = 72;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minWidth: _minWidth),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFBBADA0),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Column(
+        children: <Widget>[
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFFEEE4DA),
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          Text(
+            '$value',
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
