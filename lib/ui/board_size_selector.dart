@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../game/game_controller.dart';
+import 'app_theme.dart';
 
 /// Lets the player pick the grid size, which starts a fresh game.
 class BoardSizeSelector extends StatelessWidget {
@@ -28,9 +29,9 @@ class BoardSizeSelector extends StatelessWidget {
       showSelectedIcon: false,
       onSelectionChanged: (Set<int> selection) => onChanged(selection.first),
       style: SegmentedButton.styleFrom(
-        foregroundColor: const Color(0xFF776E65),
-        selectedForegroundColor: Colors.white,
-        selectedBackgroundColor: const Color(0xFF8F7A66),
+        foregroundColor: AppTheme.bodyText,
+        selectedForegroundColor: AppTheme.onAccent,
+        selectedBackgroundColor: AppTheme.accent,
         visualDensity: VisualDensity.compact,
       ),
     );

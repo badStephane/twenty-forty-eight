@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../game/board.dart';
 import '../game/move_result.dart';
 import '../game/tile.dart';
+import 'app_theme.dart';
 import 'tile_view.dart';
 
 /// Draws the grid, and animates the tiles across it.
@@ -36,9 +37,6 @@ class _BoardViewState extends State<BoardView>
     with SingleTickerProviderStateMixin {
   /// Gap between cells, as a share of the board's side.
   static const double _gapFactor = 0.025;
-
-  static const Color _boardColour = Color(0xFFBBADA0);
-  static const Color _emptyCellColour = Color(0xFFCDC1B4);
 
   late final AnimationController _slide = AnimationController(
     vsync: this,
@@ -77,7 +75,7 @@ class _BoardViewState extends State<BoardView>
 
           return Container(
             decoration: BoxDecoration(
-              color: _boardColour,
+              color: AppTheme.boardBackground,
               borderRadius: BorderRadius.circular(gap * 1.5),
             ),
             child: AnimatedBuilder(
@@ -120,7 +118,7 @@ class _BoardViewState extends State<BoardView>
               width: cell,
               height: cell,
               decoration: BoxDecoration(
-                color: _emptyCellColour,
+                color: AppTheme.emptyCell,
                 borderRadius: BorderRadius.circular(cell * 0.08),
               ),
             ),

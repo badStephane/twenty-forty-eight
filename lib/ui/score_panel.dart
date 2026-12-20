@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_theme.dart';
 
 /// The game's title, the two live scores and the restart control.
 class ScorePanel extends StatelessWidget {
@@ -13,7 +14,7 @@ class ScorePanel extends StatelessWidget {
   final int bestScore;
   final VoidCallback onRestart;
 
-  static const Color _titleColour = Color(0xFF776E65);
+  static const Color _titleColour = AppTheme.title;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +67,8 @@ class ScorePanel extends StatelessWidget {
             FilledButton(
               onPressed: onRestart,
               style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF8F7A66),
+                backgroundColor: AppTheme.accent,
+                foregroundColor: AppTheme.onAccent,
               ),
               child: const Text('New game'),
             ),
@@ -107,7 +109,7 @@ class _ScoreTile extends StatelessWidget {
       constraints: const BoxConstraints(minWidth: _minWidth),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFBBADA0),
+        color: AppTheme.scoreTile,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Column(
@@ -115,7 +117,7 @@ class _ScoreTile extends StatelessWidget {
           Text(
             label,
             style: const TextStyle(
-              color: Color(0xFFEEE4DA),
+              color: AppTheme.scoreLabel,
               fontSize: 12,
               fontWeight: FontWeight.bold,
             ),

@@ -4,6 +4,7 @@ import 'data/shared_preferences_best_score_store.dart';
 import 'game/best_score_store.dart';
 import 'game/board.dart';
 import 'ui/game_page.dart';
+import 'ui/app_theme.dart';
 
 /// Root widget: owns theming and hands the game its storage.
 class TwentyFortyEightApp extends StatelessWidget {
@@ -29,8 +30,11 @@ class TwentyFortyEightApp extends StatelessWidget {
       title: '2048',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFEDC22E)),
-        scaffoldBackgroundColor: const Color(0xFFFAF8EF),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppTheme.accent,
+          brightness: Brightness.dark,
+        ),
+        scaffoldBackgroundColor: AppTheme.background,
         useMaterial3: true,
       ),
       home: GamePage(

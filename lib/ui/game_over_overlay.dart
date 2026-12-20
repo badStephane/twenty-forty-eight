@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'app_theme.dart';
 
 /// Covers the board once no legal move is left.
 ///
@@ -20,14 +21,14 @@ class GameOverOverlay extends StatelessWidget {
   final VoidCallback onRestart;
 
   /// Light enough to keep the final position visible around the message.
-  static const Color _veil = Color(0x99EEE4DA);
+  static const Color _veil = AppTheme.overlayVeil;
 
   /// The message sits on an opaque card: floated straight onto the veil, the
   /// wording collided with the tile digits showing through and both became
   /// hard to read.
-  static const Color _card = Color(0xFFF7F2E8);
+  static const Color _card = AppTheme.overlayCard;
 
-  static const Color _text = Color(0xFF776E65);
+  static const Color _text = AppTheme.title;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +73,8 @@ class GameOverOverlay extends StatelessWidget {
                   FilledButton(
                     onPressed: onRestart,
                     style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF8F7A66),
+                      backgroundColor: AppTheme.accent,
+                      foregroundColor: AppTheme.onAccent,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 28,
                         vertical: 14,

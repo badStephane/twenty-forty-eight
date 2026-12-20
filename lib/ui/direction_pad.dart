@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../game/direction.dart';
+import 'app_theme.dart';
 
 /// On-screen arrows, as an alternative to swiping.
 ///
@@ -39,10 +40,10 @@ class DirectionPad extends StatelessWidget {
       child: IconButton(
         onPressed: () => onMove(direction),
         icon: Icon(icon),
-        color: const Color(0xFF776E65),
+        color: AppTheme.title,
         tooltip: label,
         style: IconButton.styleFrom(
-          backgroundColor: const Color(0xFFEEE4DA),
+          backgroundColor: AppTheme.scoreTile,
         ),
       ),
     );
