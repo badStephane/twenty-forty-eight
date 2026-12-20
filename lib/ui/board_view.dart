@@ -4,6 +4,7 @@ import '../game/board.dart';
 import '../game/move_result.dart';
 import '../game/tile.dart';
 import 'app_theme.dart';
+import 'motion_trail_painter.dart';
 import 'tile_view.dart';
 
 /// Draws the grid, and animates the tiles across it.
@@ -81,10 +82,14 @@ class _BoardViewState extends State<BoardView>
             child: AnimatedBuilder(
               animation: _slide,
               builder: (BuildContext context, Widget? child) {
+                final bool isSliding = _slide.isAnimating;
                 return Stack(
                   children: <Widget>[
                     ..._emptyCells(gap, cell),
-                    ..._slide.isAnimating
+                    // Under the tiles, so a streak reads as coming out from
+                    // behind the tile rather than painted over it.
+                    if (isSliding) _motionTrail(gap, cell),
+                    ...isSliding
                         ? _slidingTiles(gap, cell)
                         : _settledTiles(gap, cell),
                   ],
@@ -93,6 +98,25 @@ class _BoardViewState extends State<BoardView>
             ),
           );
         },
+      ),
+    );
+  }
+
+  /// The speed streaks behind the tiles currently in flight.
+  Widget _motionTrail(double gap, double cell) {
+    return Positioned.fill(
+      child: IgnorePointer(
+        child: CustomPaint(
+          painter: MotionTrailPainter(
+            movements: _playing,
+            // The same eased value the tiles use, so a streak stays pinned to
+            // the tile it belongs to.
+            progress: Curves.easeOut.transform(_slide.value),
+            boardSize: widget.board.size,
+            gap: gap,
+            cell: cell,
+          ),
+        ),
       ),
     );
   }
