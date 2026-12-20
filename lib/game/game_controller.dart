@@ -5,6 +5,9 @@ import 'board.dart';
 import 'direction.dart';
 import 'game_state.dart';
 import 'move_result.dart';
+import 'sound_effect.dart';
+import 'sound_player.dart';
+import 'sound_preference_store.dart';
 import 'tile_spawner.dart';
 
 /// Drives one game: applies swipes, keeps the score, ends and restarts play.
@@ -20,10 +23,15 @@ class GameController extends ChangeNotifier {
   GameController({
     required TileSpawner spawner,
     required BestScoreStore bestScoreStore,
+    SoundPlayer soundPlayer = const SilentSoundPlayer(),
+    SoundPreferenceStore? soundPreferenceStore,
     int boardSize = defaultBoardSize,
     Board? initialBoard,
   })  : _spawner = spawner,
         _bestScoreStore = bestScoreStore,
+        _soundPlayer = soundPlayer,
+        _soundPreferenceStore =
+            soundPreferenceStore ?? InMemorySoundPreferenceStore(),
         _boardSize = boardSize {
     final Board board = initialBoard ?? _spawner.initialBoard(boardSize);
     // A supplied board was numbered by someone else's generator; keep the
@@ -45,6 +53,14 @@ class GameController extends ChangeNotifier {
 
   final TileSpawner _spawner;
   final BestScoreStore _bestScoreStore;
+  final SoundPlayer _soundPlayer;
+  final SoundPreferenceStore _soundPreferenceStore;
+
+  /// Sound starts on, and is turned off only by a stored choice or the
+  /// player's own tap: a silent game would look broken.
+  bool _isSoundOn = true;
+
+  bool get isSoundOn => _isSoundOn;
 
   int _boardSize;
 
@@ -99,10 +115,52 @@ class GameController extends ChangeNotifier {
       status:
           boardWithNewTile.hasMove ? GameStatus.playing : GameStatus.gameOver,
     );
+    // Game over speaks for itself; a merge chime under it would only clutter
+    // the moment. Otherwise a merge outranks the plain slide tick.
+    if (_state.isGameOver) {
+      _play(SoundEffect.gameOver);
+    } else {
+      _play(result.gainedScore > 0 ? SoundEffect.merge : SoundEffect.move);
+    }
+
     notifyListeners();
 
     if (_state.isGameOver) {
       _persistBestScore();
+    }
+  }
+
+  /// Turns sound on or off, and remembers the choice.
+  Future<void> toggleSound() async {
+    _isSoundOn = !_isSoundOn;
+    notifyListeners();
+    try {
+      await _soundPreferenceStore.save(isSoundOn: _isSoundOn);
+    } catch (error, stackTrace) {
+      debugPrint('Could not save the sound setting: $error\n$stackTrace');
+    }
+  }
+
+  /// Loads the stored sound choice. Call once at startup.
+  Future<void> loadSoundPreference() async {
+    try {
+      _isSoundOn = await _soundPreferenceStore.load();
+      notifyListeners();
+    } catch (error, stackTrace) {
+      debugPrint('Could not load the sound setting: $error\n$stackTrace');
+    }
+  }
+
+  /// Plays an effect, unless muted.
+  ///
+  /// A broken audio stack is a nuisance, never a reason to lose a move, so
+  /// the failure is logged and swallowed here rather than reaching the game.
+  void _play(SoundEffect effect) {
+    if (!_isSoundOn) return;
+    try {
+      _soundPlayer.play(effect);
+    } catch (error, stackTrace) {
+      debugPrint('Could not play $effect: $error\n$stackTrace');
     }
   }
 
@@ -137,6 +195,12 @@ class GameController extends ChangeNotifier {
       bestScore: bestScore,
       status: board.hasMove ? GameStatus.playing : GameStatus.gameOver,
     );
+  }
+
+  @override
+  void dispose() {
+    _soundPlayer.dispose();
+    super.dispose();
   }
 
   /// Writes the best score out. Failure is logged, never thrown at the player.

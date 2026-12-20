@@ -8,6 +8,8 @@ import '../game/board.dart';
 import '../game/direction.dart';
 import '../game/game_controller.dart';
 import '../game/game_state.dart';
+import '../game/sound_player.dart';
+import '../game/sound_preference_store.dart';
 import '../game/tile_spawner.dart';
 import 'board_size_selector.dart';
 import 'board_view.dart';
@@ -19,11 +21,17 @@ import 'score_panel.dart';
 class GamePage extends StatefulWidget {
   const GamePage({
     required this.bestScoreStore,
+    required this.soundPlayer,
+    required this.soundPreferenceStore,
     this.initialBoard,
     super.key,
   });
 
   final BestScoreStore bestScoreStore;
+
+  /// Injected like the stores, so tests can assert on sound without audio.
+  final SoundPlayer soundPlayer;
+  final SoundPreferenceStore soundPreferenceStore;
 
   /// Opening position, instead of a random deal.
   ///
@@ -54,9 +62,12 @@ class _GamePageState extends State<GamePage> {
     _controller = GameController(
       spawner: TileSpawner(random: Random()),
       bestScoreStore: widget.bestScoreStore,
+      soundPlayer: widget.soundPlayer,
+      soundPreferenceStore: widget.soundPreferenceStore,
       initialBoard: widget.initialBoard,
     );
     _controller.loadBestScore();
+    _controller.loadSoundPreference();
   }
 
   @override
@@ -213,6 +224,8 @@ class _GamePageState extends State<GamePage> {
       score: _controller.state.score,
       bestScore: _controller.state.bestScore,
       onRestart: _controller.restart,
+      isSoundOn: _controller.isSoundOn,
+      onToggleSound: _controller.toggleSound,
     );
   }
 

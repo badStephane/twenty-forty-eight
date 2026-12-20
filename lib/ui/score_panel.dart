@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
+import 'sound_toggle.dart';
 
 /// The game's title, the two live scores and the restart control.
 class ScorePanel extends StatelessWidget {
@@ -7,12 +8,16 @@ class ScorePanel extends StatelessWidget {
     required this.score,
     required this.bestScore,
     required this.onRestart,
+    required this.isSoundOn,
+    required this.onToggleSound,
     super.key,
   });
 
   final int score;
   final int bestScore;
   final VoidCallback onRestart;
+  final bool isSoundOn;
+  final VoidCallback onToggleSound;
 
   static const Color _titleColour = AppTheme.title;
 
@@ -64,6 +69,8 @@ class ScorePanel extends StatelessWidget {
                 style: TextStyle(color: _titleColour),
               ),
             ),
+            SoundToggle(isSoundOn: isSoundOn, onToggle: onToggleSound),
+            const SizedBox(width: 8),
             FilledButton(
               onPressed: onRestart,
               style: FilledButton.styleFrom(
