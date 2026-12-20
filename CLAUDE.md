@@ -175,10 +175,23 @@ never open an audio device. Anything that can only fail on real hardware —
 a missing asset, an audio session the OS rejects — belongs in
 `integration_test/sound_playback_test.dart`.
 
-**No test can tell you the game was audible.** The session uses
-`AVAudioSessionCategory.ambient`, so iOS silences it with the ring/silent
-switch, and the volume and the output route are outside the app entirely.
-A clip plays to the end regardless. The integration test now checks that
+**No test can tell you the game was audible.** The volume and the output
+route are outside the app entirely, and a clip plays to the end regardless.
+
+The session used `AVAudioSessionCategory.ambient` until 2026-12-20, when a
+second report of silence ruled the switch out: `ambient` is muted by the
+iPhone's ring/silent switch, and a player who leaves that switch on cannot
+tell a muted game from a broken one. It is now `playback` with
+`mixWithOthers` — audible whatever the switch says, and still mixing with
+music instead of ending it. `AudioPlayersSoundPlayer.audioContext` is public
+and pinned by `test/data/audio_session_test.dart` for exactly this reason:
+the session is the one piece of the stack no test can hear.
+
+Two dead ends, so they are not re-explored: `PlayerMode.lowLatency` and the
+`seek` before each `resume` cannot keep an iPhone quiet — the darwin plugin
+treats `setPlayerMode` as a no-op and the clips decode and advance. The four
+WAVs are not too quiet either; they peak between a third and four fifths of
+full scale. The integration test now checks that
 playback *advances* rather than only that it threw nothing, which is
 strictly more, but a silent phone still looks exactly like a working one
 from inside.

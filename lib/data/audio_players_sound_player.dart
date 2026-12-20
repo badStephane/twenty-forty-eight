@@ -38,6 +38,32 @@ class AudioPlayersSoundPlayer implements SoundPlayer {
   late final Future<void> _ready;
   bool _isDisposed = false;
 
+  /// What the game asks the OS for before it plays anything.
+  ///
+  /// Exposed so a test can pin it: the audio session is the one part of the
+  /// sound stack that no test, on any machine, can actually hear.
+  ///
+  /// `playback` rather than `ambient` because an ambient session is silenced
+  /// by the iPhone's ring/silent switch, and a player who keeps that switch
+  /// on cannot tell a muted game from a broken one. `mixWithOthers` keeps
+  /// the politeness that ambient gave for free: a handful of short bleeps
+  /// should play over someone's music, never end it.
+  static final AudioContext audioContext = AudioContext(
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: const <AVAudioSessionOptions>{
+        AVAudioSessionOptions.mixWithOthers,
+      },
+    ),
+    android: const AudioContextAndroid(
+      isSpeakerphoneOn: false,
+      stayAwake: false,
+      contentType: AndroidContentType.sonification,
+      usageType: AndroidUsageType.game,
+      audioFocus: AndroidAudioFocus.none,
+    ),
+  );
+
   /// Completes once the audio session is set up and all three clips are
   /// loaded. Await it to prove on a real device that the assets decode.
   Future<void> get ready => _ready;
@@ -55,28 +81,14 @@ class AudioPlayersSoundPlayer implements SoundPlayer {
   Future<void>? lastPlayback;
 
   Future<void> _prepare() async {
-    // Ambient: the game mixes with whatever the player is listening to, and
-    // honours the ring/silent switch. A game's bleeps should never commandeer
-    // the device's audio or talk over someone's music.
-    await AudioPlayer.global.setAudioContext(
-      AudioContext(
-        // Ambient already mixes with other audio and honours the silent
-        // switch; audioplayers rejects an explicit mixWithOthers here.
-        iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
-        android: const AudioContextAndroid(
-          isSpeakerphoneOn: false,
-          stayAwake: false,
-          contentType: AndroidContentType.sonification,
-          usageType: AndroidUsageType.game,
-          audioFocus: AndroidAudioFocus.none,
-        ),
-      ),
-    );
+    await AudioPlayer.global.setAudioContext(audioContext);
 
     for (final MapEntry<SoundEffect, String> entry in _assets.entries) {
       final AudioPlayer player = AudioPlayer(playerId: entry.key.name);
-      // Low latency keeps the clip decoded and ready; without it the sound
-      // trails the swipe by enough to feel disconnected from it.
+      // Low latency keeps the clip decoded and ready, so the sound does not
+      // trail the swipe. It is an Android-only setting in practice: the
+      // darwin plugin treats `setPlayerMode` as a no-op, which is also why
+      // it cannot be the reason an iPhone stays quiet.
       await player.setPlayerMode(PlayerMode.lowLatency);
       await player.setReleaseMode(ReleaseMode.stop);
       await player.setSource(AssetSource(entry.value));
