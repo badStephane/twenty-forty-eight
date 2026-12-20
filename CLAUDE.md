@@ -35,6 +35,18 @@ screenshot the user supplied, **not** on `2048.01.png`.
 the reference for colour. All colours live in `lib/ui/app_theme.dart` — no
 widget should hold a raw hex literal.
 
+## Sound
+
+Three effects (`lib/game/sound_effect.dart`), played through `audioplayers`.
+The clips in `assets/audio/` are **generated**, not downloaded: regenerate
+them with `python3 tools/make_sounds.py`, never hand-edit the WAVs.
+
+The engine depends only on the `SoundPlayer` / `SoundPreferenceStore`
+interfaces, so unit and widget tests assert on what *would* have played and
+never open an audio device. Anything that can only fail on real hardware —
+a missing asset, an audio session the OS rejects — belongs in
+`integration_test/sound_playback_test.dart`.
+
 ## Expected stack
 
 Flutter / Dart. The README links to Flutter's animation docs, and the project lives under `mobile-dev/`, so Flutter is the intended target rather than a web or native implementation. Confirm with the user before choosing anything else.
