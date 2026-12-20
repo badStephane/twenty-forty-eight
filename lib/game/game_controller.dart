@@ -213,6 +213,22 @@ class GameController extends ChangeNotifier {
     }
   }
 
+  /// What a swipe would do, without doing it.
+  ///
+  /// Lets the view draw a move under the player's finger before they have
+  /// committed to it. The board is a value, so asking the question costs
+  /// nothing and changes nothing.
+  ///
+  /// Empty when the move would change no tile, and empty while the game is
+  /// finished or the win is on screen — the same conditions under which
+  /// [move] refuses, so a drag can never preview a move that releasing it
+  /// would not play.
+  List<TileMovement> previewMove(Direction direction) {
+    if (_state.isGameOver || _state.isWon) return const <TileMovement>[];
+    final MoveResult result = _state.board.move(direction);
+    return result.hasChanged ? result.movements : const <TileMovement>[];
+  }
+
   /// Applies one swipe.
   ///
   /// Does nothing when the game is over, or when the swipe changes no tile —

@@ -254,6 +254,46 @@ one still on screen is the bug already described in §4.
 Retries are unlimited. A one-shot lockout would need state that the mode
 does not otherwise keep, and the exercise gains nothing from policing it.
 
+### 8g. The tiles follow the finger
+
+Until now a swipe was judged only once it ended: the finger moved, nothing
+happened, and then the board animated. That is a slideshow of a move, not a
+move. Now `GameController.previewMove` answers what a direction *would* do
+without playing it, and the board draws that under the finger. The engine
+needed no change to allow this — the board was already a value, so asking a
+hypothetical question costs nothing and alters nothing. That is the
+immutability decision of §2 paying for itself a second time.
+
+The gesture owns none of the game. `BoardDragTracker` accumulates travel and
+hands back a direction on release; the page decides what that means. So the
+thresholds are unit-testable without a board on screen.
+
+Three choices worth stating:
+
+**The commit threshold is 0.4 of a slide, not a half.** The move has to
+commit while the tiles visibly still have somewhere to go, or the animation
+that finishes the job has nothing left to show.
+
+**A full slide is 64 px of finger travel, not one cell.** The cell would
+seem more natural, but it would mean a 6x6 board demands a shorter flick
+than a 4x4 one purely because its cells are smaller. The gesture belongs to
+the thumb, not the grid.
+
+**A blocked direction is still handed to the game.** The tiles do not budge
+— there is nowhere to go — but the refusal and its buzz come from the game,
+as they did before, rather than being silently swallowed by the gesture.
+
+The slide that follows a committed drag resumes from where the finger left
+off, read off the previous build rather than stored. Stored, a restart or an
+arrow-key move would inherit a stale offset and start 40% of the way in.
+
+One thing the tests cannot reach: Flutter reports a velocity of zero for a
+very short fast flick, declining to classify it as a fling. The widget tests
+therefore cannot exercise the velocity path, and `BoardDragTracker` is
+tested directly for it instead. The same finding explains a quiet
+improvement: before the distance threshold existed, a short quick swipe did
+nothing at all.
+
 ## 9. Best scores are split by board size and by level
 
 A 6x6 board gives far more room to combine; an easy game deals no 4s at all.
@@ -345,6 +385,10 @@ verified that way.
 - **Haptics are unverified by machine.** A simulator has no motor and a test
   can only assert that a buzz was *requested*. Whether the strengths feel
   right was judged on a device, by hand.
+- **The drag's three constants are unverified by machine.** How far a finger
+  must travel (64 px) and how much of a slide commits the move (0.4) are
+  feel, not correctness; the tests pin the numbers so a change is deliberate,
+  but only a thumb can say whether they are the right ones.
 - **`package:flutter/material.dart` is deprecated** in the Flutter version used
   here, in favour of a `material_ui` package that is neither in the SDK nor
   resolvable from pub. `flutter analyze` therefore reports one deprecation per

@@ -16,6 +16,7 @@ import '../game/saved_game_store.dart';
 import '../game/sound_player.dart';
 import '../game/sound_preference_store.dart';
 import '../game/tile_spawner.dart';
+import 'board_drag.dart';
 import 'board_size_selector.dart';
 import 'board_view.dart';
 import 'difficulty_selector.dart';
@@ -57,10 +58,8 @@ class GamePage extends StatefulWidget {
   State<GamePage> createState() => _GamePageState();
 }
 
-class _GamePageState extends State<GamePage> {
-  /// Below this speed a drag is treated as a stray touch, not a swipe.
-  static const double _minSwipeVelocity = 100;
-
+class _GamePageState extends State<GamePage>
+    with SingleTickerProviderStateMixin {
   static const double _screenPadding = 16;
 
   /// Most of the row the board may take when laid out side by side, leaving
@@ -68,6 +67,14 @@ class _GamePageState extends State<GamePage> {
   static const double _maxBoardShareOfWidth = 0.55;
 
   late final GameController _controller;
+
+  /// Turns the finger into a move in progress. Asks the controller what a
+  /// swipe would do, and never plays one itself.
+  late final BoardDragTracker _drag = BoardDragTracker(
+    vsync: this,
+    previewMove: _controller.previewMove,
+  );
+
   final FocusNode _focusNode = FocusNode();
 
   @override
@@ -90,21 +97,16 @@ class _GamePageState extends State<GamePage> {
 
   @override
   void dispose() {
+    _drag.dispose();
     _focusNode.dispose();
     _controller.dispose();
     super.dispose();
   }
 
-  void _onHorizontalDragEnd(DragEndDetails details) {
-    final double velocity = details.primaryVelocity ?? 0;
-    if (velocity.abs() < _minSwipeVelocity) return;
-    _controller.move(velocity > 0 ? Direction.right : Direction.left);
-  }
-
-  void _onVerticalDragEnd(DragEndDetails details) {
-    final double velocity = details.primaryVelocity ?? 0;
-    if (velocity.abs() < _minSwipeVelocity) return;
-    _controller.move(velocity > 0 ? Direction.down : Direction.up);
+  /// The finger lifted: play the move it was dragging out, if any.
+  void _onDragEnd(DragEndDetails details) {
+    final Direction? direction = _drag.release(details.primaryVelocity ?? 0);
+    if (direction != null) _controller.move(direction);
   }
 
   /// Arrow keys, so the game is playable on desktop and web while developing.
@@ -128,9 +130,18 @@ class _GamePageState extends State<GamePage> {
           focusNode: _focusNode,
           autofocus: true,
           onKeyEvent: _onKey,
+          // Two recognizers rather than a pan: Flutter's gesture arena
+          // picks the axis from the opening movement and sticks to it, so
+          // a wavering thumb cannot change what move it is making.
           child: GestureDetector(
-            onHorizontalDragEnd: _onHorizontalDragEnd,
-            onVerticalDragEnd: _onVerticalDragEnd,
+            onHorizontalDragStart: (DragStartDetails _) => _drag.start(),
+            onHorizontalDragUpdate: (DragUpdateDetails details) =>
+                _drag.update(details.primaryDelta ?? 0, isHorizontal: true),
+            onHorizontalDragEnd: _onDragEnd,
+            onVerticalDragStart: (DragStartDetails _) => _drag.start(),
+            onVerticalDragUpdate: (DragUpdateDetails details) =>
+                _drag.update(details.primaryDelta ?? 0, isHorizontal: false),
+            onVerticalDragEnd: _onDragEnd,
             // Without this the detector only sees drags that start on a tile.
             behavior: HitTestBehavior.opaque,
             child: Padding(
@@ -290,9 +301,17 @@ class _GamePageState extends State<GamePage> {
     final GameState state = _controller.state;
     return Stack(
       children: <Widget>[
-        BoardView(
-          board: state.board,
-          movements: _controller.lastMovements,
+        // Listened to here rather than with the rest of the page: a drag
+        // ticks on every frame of the gesture, and only the board has
+        // anything to redraw. Merged higher up it would rebuild the score
+        // panel and both selectors sixty times a second for nothing.
+        ListenableBuilder(
+          listenable: _drag,
+          builder: (BuildContext context, Widget? child) => BoardView(
+            board: state.board,
+            movements: _controller.lastMovements,
+            dragPreview: _drag.preview,
+          ),
         ),
         if (state.isGameOver)
           GameOverOverlay(

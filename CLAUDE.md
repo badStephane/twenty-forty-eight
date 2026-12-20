@@ -47,6 +47,35 @@ tests assert on what would have been felt. There is deliberately no mute
 setting. A simulator has no motor: strengths can only be judged on a real
 device.
 
+## Dragging the board
+
+`lib/ui/board_drag.dart`. The tiles follow the finger: `BoardDragTracker`
+turns a drag into a `DragPreview`, and `BoardView` draws that instead of the
+settled tiles. `GameController.previewMove` answers what a swipe *would* do
+without playing it — pure, because the board is a value.
+
+Three numbers decide how it feels, and all three are pinned by a test:
+`fullSlideDistance` (64 px of travel completes a slide), `commitFraction`
+(0.4 of a slide dragged out plays the move) and `flickVelocity` (100, the
+old swipe rule, kept so habit still works). **They can only be judged with a
+thumb** — like the haptics, a simulator cannot tell you if they are right.
+
+Two things that look like details and are not:
+
+- The slide that follows a committed drag starts at the drag's progress,
+  read off `oldWidget.dragPreview` in `didUpdateWidget`. Starting at zero
+  yanks the tiles back. It is read from the previous build rather than
+  remembered so that a restart or an arrow key cannot inherit a stale offset.
+- The drag preview is rendered by its own `ListenableBuilder` around
+  `BoardView`, not merged into the page-level one. Merged higher up, every
+  frame of a gesture rebuilds the score panel and both selectors.
+
+Flutter reports a velocity of **zero** for a very short fast flick — it
+declines to call it a fling at all. So the velocity path cannot be reached
+through a widget test; `BoardDragTracker` is unit-tested directly for it.
+This is also why the distance threshold matters: before it, a short quick
+swipe did nothing.
+
 ## Saved games
 
 `lib/game/saved_game.dart` holds the game in progress; the JSON lives in

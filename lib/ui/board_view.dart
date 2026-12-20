@@ -4,6 +4,7 @@ import '../game/board.dart';
 import '../game/move_result.dart';
 import '../game/tile.dart';
 import 'app_theme.dart';
+import 'board_drag.dart';
 import 'motion_trail_painter.dart';
 import 'tile_view.dart';
 
@@ -19,6 +20,7 @@ class BoardView extends StatefulWidget {
   const BoardView({
     required this.board,
     required this.movements,
+    this.dragPreview,
     super.key,
   });
 
@@ -26,6 +28,12 @@ class BoardView extends StatefulWidget {
 
   /// Movements of the move that produced [board]; empty for a fresh deal.
   final List<TileMovement> movements;
+
+  /// A move being dragged out right now, if there is one.
+  ///
+  /// While this is set the finger is the clock: the tiles sit wherever the
+  /// drag has taken them, and no animation is running.
+  final DragPreview? dragPreview;
 
   static const Duration slideDuration = Duration(milliseconds: 120);
   static const Duration popDuration = Duration(milliseconds: 140);
@@ -54,7 +62,12 @@ class _BoardViewState extends State<BoardView>
     if (identical(widget.board, oldWidget.board)) return;
     if (widget.movements.isEmpty) return;
     _playing = widget.movements;
-    _slide.forward(from: 0);
+    // A move the player dragged out has already been half played under
+    // their finger. Starting its slide at zero would yank the tiles back to
+    // where the drag began, so it picks up where the finger left off. Read
+    // off the previous build rather than remembered, which is what keeps a
+    // restart or an arrow key from inheriting a stale offset.
+    _slide.forward(from: oldWidget.dragPreview?.progress ?? 0);
   }
 
   @override
@@ -82,16 +95,26 @@ class _BoardViewState extends State<BoardView>
             child: AnimatedBuilder(
               animation: _slide,
               builder: (BuildContext context, Widget? child) {
-                final bool isSliding = _slide.isAnimating;
+                final DragPreview? drag = widget.dragPreview;
+                // A live drag outranks a slide still finishing: the finger
+                // is the more recent word on where the tiles are.
+                final bool isDragging = drag != null && !drag.isBlocked;
+                final bool isSliding = !isDragging && _slide.isAnimating;
                 return Stack(
                   children: <Widget>[
                     ..._emptyCells(gap, cell),
                     // Under the tiles, so a streak reads as coming out from
-                    // behind the tile rather than painted over it.
+                    // behind the tile rather than painted over it. Not drawn
+                    // under a drag: a tile pushed along by a thumb has no
+                    // speed to leave a streak.
                     if (isSliding) _motionTrail(gap, cell),
-                    ...isSliding
-                        ? _slidingTiles(gap, cell)
-                        : _settledTiles(gap, cell),
+                    if (isDragging)
+                      ..._tilesInFlight(
+                          drag.movements, drag.progress, gap, cell)
+                    else if (isSliding)
+                      ..._slidingTiles(gap, cell)
+                    else
+                      ..._settledTiles(gap, cell),
                   ],
                 );
               },
@@ -151,10 +174,25 @@ class _BoardViewState extends State<BoardView>
   }
 
   /// Tiles mid-move, interpolated between their old and new cell.
-  List<Widget> _slidingTiles(double gap, double cell) {
-    final double t = Curves.easeOut.transform(_slide.value);
+  ///
+  /// Eased, because the animation is the one deciding the pace.
+  List<Widget> _slidingTiles(double gap, double cell) => _tilesInFlight(
+      _playing, Curves.easeOut.transform(_slide.value), gap, cell);
+
+  /// Tiles partway between their old and new cell, at [t] of the journey.
+  ///
+  /// Shared by the slide and the drag, so a move that starts under the
+  /// finger and finishes on its own never jumps between two ways of being
+  /// drawn. The drag passes [t] straight through, uneased: easing it would
+  /// put the tiles somewhere the finger is not.
+  List<Widget> _tilesInFlight(
+    List<TileMovement> movements,
+    double t,
+    double gap,
+    double cell,
+  ) {
     return <Widget>[
-      for (final TileMovement move in _playing)
+      for (final TileMovement move in movements)
         _positionedTile(
           id: move.tileId,
           value: move.value,
