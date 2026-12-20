@@ -59,6 +59,8 @@ Three numbers decide how it feels, and all three are pinned by a test:
 (0.4 of a slide dragged out plays the move) and `flickVelocity` (100, the
 old swipe rule, kept so habit still works). **They can only be judged with a
 thumb** — like the haptics, a simulator cannot tell you if they are right.
+Judged on the phone and accepted on 2026-12-20; if you change one, it has
+to go back on a device.
 
 Two things that look like details and are not:
 

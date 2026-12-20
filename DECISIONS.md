@@ -385,10 +385,12 @@ verified that way.
 - **Haptics are unverified by machine.** A simulator has no motor and a test
   can only assert that a buzz was *requested*. Whether the strengths feel
   right was judged on a device, by hand.
-- **The drag's three constants are unverified by machine.** How far a finger
-  must travel (64 px) and how much of a slide commits the move (0.4) are
-  feel, not correctness; the tests pin the numbers so a change is deliberate,
-  but only a thumb can say whether they are the right ones.
+- **The drag's three constants cannot be verified by machine.** How far a
+  finger must travel (64 px) and how much of a slide commits the move (0.4)
+  are feel, not correctness. The tests pin the numbers so that a change is
+  deliberate, but only a thumb can say whether they are the right ones.
+  Judged on a device and accepted on 2026-12-20; any future change to them
+  has to be judged the same way.
 - **`package:flutter/material.dart` is deprecated** in the Flutter version used
   here, in favour of a `material_ui` package that is neither in the SDK nor
   resolvable from pub. `flutter analyze` therefore reports one deprecation per
