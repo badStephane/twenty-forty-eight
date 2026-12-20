@@ -2,12 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'data/audio_players_sound_player.dart';
 import 'data/shared_preferences_best_score_store.dart';
+import 'data/shared_preferences_daily_best_store.dart';
 import 'data/shared_preferences_difficulty_store.dart';
 import 'data/shared_preferences_saved_game_store.dart';
 import 'data/system_haptics.dart';
 import 'data/shared_preferences_sound_preference_store.dart';
 import 'game/best_score_store.dart';
 import 'game/board.dart';
+import 'game/daily_best_store.dart';
 import 'game/difficulty_store.dart';
 import 'game/haptics.dart';
 import 'game/saved_game_store.dart';
@@ -24,6 +26,7 @@ class TwentyFortyEightApp extends StatelessWidget {
     SoundPreferenceStore? soundPreferenceStore,
     DifficultyStore? difficultyStore,
     SavedGameStore? savedGameStore,
+    DailyBestStore? dailyBestStore,
     Haptics? haptics,
     this.initialBoard,
     super.key,
@@ -32,6 +35,7 @@ class TwentyFortyEightApp extends StatelessWidget {
             soundPreferenceStore ?? InMemorySoundPreferenceStore(),
         difficultyStore = difficultyStore ?? InMemoryDifficultyStore(),
         savedGameStore = savedGameStore ?? InMemorySavedGameStore(),
+        dailyBestStore = dailyBestStore ?? InMemoryDailyBestStore(),
         haptics = haptics ?? const SilentHaptics();
 
   /// Injected rather than built here, so tests can supply an in-memory store.
@@ -42,6 +46,7 @@ class TwentyFortyEightApp extends StatelessWidget {
   final SoundPreferenceStore soundPreferenceStore;
   final DifficultyStore difficultyStore;
   final SavedGameStore savedGameStore;
+  final DailyBestStore dailyBestStore;
 
   /// Silent by default: a widget test should not shake a phantom device.
   final Haptics haptics;
@@ -56,6 +61,7 @@ class TwentyFortyEightApp extends StatelessWidget {
         soundPreferenceStore: SharedPreferencesSoundPreferenceStore(),
         difficultyStore: SharedPreferencesDifficultyStore(),
         savedGameStore: SharedPreferencesSavedGameStore(),
+        dailyBestStore: SharedPreferencesDailyBestStore(),
         haptics: const SystemHaptics(),
       );
 
@@ -78,6 +84,7 @@ class TwentyFortyEightApp extends StatelessWidget {
         soundPreferenceStore: soundPreferenceStore,
         difficultyStore: difficultyStore,
         savedGameStore: savedGameStore,
+        dailyBestStore: dailyBestStore,
         haptics: haptics,
         initialBoard: initialBoard,
       ),

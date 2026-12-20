@@ -12,6 +12,9 @@ class ScorePanel extends StatelessWidget {
     required this.isSoundOn,
     required this.onToggleSound,
     required this.onUndo,
+    this.bestLabel = 'BEST',
+    this.bestSemanticPrefix = 'Best score',
+    this.hint = 'Swipe to move',
     super.key,
   });
 
@@ -23,6 +26,15 @@ class ScorePanel extends StatelessWidget {
 
   /// Null when there is nothing to undo.
   final VoidCallback? onUndo;
+
+  /// What the second tile records. The daily challenge renames it, because
+  /// the number next to it is that day's record and not an all-time one.
+  final String bestLabel;
+  final String bestSemanticPrefix;
+
+  /// The line under the scores. Replaced during the daily challenge by the
+  /// day being played, which is the only place that date is shown.
+  final String hint;
 
   static const Color _titleColour = AppTheme.title;
 
@@ -56,9 +68,9 @@ class ScorePanel extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _ScoreTile(
-                  label: 'BEST',
+                  label: bestLabel,
                   value: bestScore,
-                  semanticLabel: 'Best score: $bestScore',
+                  semanticLabel: '$bestSemanticPrefix: $bestScore',
                 ),
               ],
             ),
@@ -68,10 +80,11 @@ class ScorePanel extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: <Widget>[
-            const Flexible(
+            Flexible(
               child: Text(
-                'Swipe to move',
-                style: TextStyle(color: _titleColour),
+                hint,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: _titleColour),
               ),
             ),
             UndoButton(onUndo: onUndo),

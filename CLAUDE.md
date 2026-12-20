@@ -68,6 +68,30 @@ Verified across two launches on the simulator on 2026-12-20, using the
 probe recipe below; the container UUID was checked to confirm nothing was
 reinstalled between them.
 
+## The daily challenge
+
+`lib/game/daily_challenge.dart`. The board is seeded from the **local**
+calendar date (`yyyymmdd`), so everyone playing that day gets the same deal
+and the scores mean something next to each other. Board size and level are
+pinned to 4x4 Classic for the same reason — `DailyChallenge.boardSize` and
+`.difficulty` — and `changeBoardSize` / `changeDifficulty` are refused while
+it runs.
+
+A daily run is **never written to the save file**, and the free game saved
+underneath is left untouched; leaving the mode resumes it. The reason is
+that a `Random`'s internal state cannot be serialised, so a resumed
+challenge would spawn differently from one played in a single sitting and
+would quietly stop being the same challenge. Not resuming is the honest
+failure. To make dailies resumable later, draw each spawn from
+`Random(seed + moveIndex)` instead of one long-lived generator, and save the
+move count.
+
+Because nothing is saved, the daily best is persisted on **every move**
+(`lib/game/daily_best_store.dart`, one key per day), not just at game over.
+`restart()` re-seeds from the same date, so a retry is a retry of the same
+puzzle; the id generator is deliberately *not* reset, or the replayed tiles
+would collide with the ones still on screen.
+
 ## Difficulty
 
 `lib/game/difficulty.dart`. A level is a weighted bag of spawn values

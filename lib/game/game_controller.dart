@@ -1,7 +1,11 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 
 import 'best_score_store.dart';
 import 'board.dart';
+import 'daily_best_store.dart';
+import 'daily_challenge.dart';
 import 'difficulty.dart';
 import 'difficulty_store.dart';
 import 'direction.dart';
@@ -33,11 +37,13 @@ class GameController extends ChangeNotifier {
     SoundPreferenceStore? soundPreferenceStore,
     DifficultyStore? difficultyStore,
     SavedGameStore? savedGameStore,
+    DailyBestStore? dailyBestStore,
     int boardSize = defaultBoardSize,
     Board? initialBoard,
   })  : _spawner = spawner,
         _difficultyStore = difficultyStore ?? InMemoryDifficultyStore(),
         _savedGameStore = savedGameStore ?? InMemorySavedGameStore(),
+        _dailyBestStore = dailyBestStore ?? InMemoryDailyBestStore(),
         _bestScoreStore = bestScoreStore,
         _soundPlayer = soundPlayer,
         _haptics = haptics,
@@ -73,6 +79,19 @@ class GameController extends ChangeNotifier {
   final BestScoreStore _bestScoreStore;
   final DifficultyStore _difficultyStore;
   final SavedGameStore _savedGameStore;
+  final DailyBestStore _dailyBestStore;
+
+  /// The challenge being played, or null during ordinary free play.
+  DailyChallenge? _daily;
+
+  /// The free-play spawner, set aside while the daily runs so that leaving
+  /// the challenge puts the original source of randomness back rather than
+  /// inventing a new one.
+  TileSpawner? _freePlaySpawner;
+
+  DailyChallenge? get dailyChallenge => _daily;
+
+  bool get isPlayingDaily => _daily != null;
 
   /// The level in play. Read from the spawner, which is what it actually
   /// changes, so the two can never drift apart.
@@ -136,7 +155,7 @@ class GameController extends ChangeNotifier {
     if (saved == null) return false;
 
     _boardSize = saved.board.size;
-    _spawner = _spawner.withDifficulty(saved.difficulty);
+    _spawner = _spawner.copyWith(difficulty: saved.difficulty);
     // The saved tiles keep their ids; the spawner must not reissue them.
     _spawner.ids.reserveAbove(saved.board.highestTileId);
     _lastMovements = <TileMovement>[];
@@ -158,6 +177,13 @@ class GameController extends ChangeNotifier {
   /// Fire-and-forget, like the other stores: a failed write costs a resume,
   /// never a move.
   Future<void> _persistGame() async {
+    // A daily run is never written out. The internal state of a `Random`
+    // cannot be serialised, so a resumed challenge would spawn differently
+    // from one played in a single sitting — the scores would stop being
+    // comparable, which is the only reason the mode exists. Not resuming is
+    // the honest failure; resuming wrong is the silent one. The free game
+    // saved underneath is therefore left exactly as it was.
+    if (isPlayingDaily) return;
     try {
       await _savedGameStore.save(SavedGame(
         board: _state.board,
@@ -176,7 +202,10 @@ class GameController extends ChangeNotifier {
   /// rather than refusing to start.
   Future<void> loadBestScore() async {
     try {
-      final int best = await _bestScoreStore.load(_boardSize, difficulty);
+      final DailyChallenge? challenge = _daily;
+      final int best = challenge == null
+          ? await _bestScoreStore.load(_boardSize, difficulty)
+          : await _dailyBestStore.load(challenge.key);
       _state = _state.copyWith(bestScore: best);
       notifyListeners();
     } catch (error, stackTrace) {
@@ -246,8 +275,10 @@ class GameController extends ChangeNotifier {
     notifyListeners();
     _persistGame();
 
-    // A win is a natural checkpoint, even though play may continue.
-    if (_state.isGameOver || hasJustWon) {
+    // A win is a natural checkpoint, even though play may continue. A daily
+    // run is recorded on every move instead: it is never saved, so closing
+    // the app mid-attempt would otherwise lose the score outright.
+    if (_state.isGameOver || hasJustWon || isPlayingDaily) {
       _persistBestScore();
     }
   }
@@ -330,7 +361,16 @@ class GameController extends ChangeNotifier {
   }
 
   /// Starts a fresh game on the current board size, keeping the best score.
+  ///
+  /// During the daily challenge this replays the very same board: the whole
+  /// day is one puzzle, so a retry has to be a retry of that puzzle. The id
+  /// generator is untouched, so the replayed tiles are new tiles as far as
+  /// the animations are concerned.
   void restart() {
+    final DailyChallenge? challenge = _daily;
+    if (challenge != null) {
+      _spawner = _spawner.copyWith(random: Random(challenge.seed));
+    }
     _dealFreshBoard(bestScore: _state.bestScore);
     notifyListeners();
     _persistGame();
@@ -345,6 +385,7 @@ class GameController extends ChangeNotifier {
     if (!availableBoardSizes.contains(size)) {
       throw ArgumentError.value(size, 'size', 'Unsupported board size');
     }
+    if (isPlayingDaily) return;
     if (size == _boardSize) return;
     _boardSize = size;
     _dealFreshBoard(bestScore: 0);
@@ -360,8 +401,9 @@ class GameController extends ChangeNotifier {
   /// because records are kept per level. Does nothing when the level is
   /// already the current one, so tapping where you are does not wipe a game.
   Future<void> changeDifficulty(Difficulty difficulty) async {
+    if (isPlayingDaily) return;
     if (difficulty == _spawner.difficulty) return;
-    _spawner = _spawner.withDifficulty(difficulty);
+    _spawner = _spawner.copyWith(difficulty: difficulty);
     _dealFreshBoard(bestScore: 0);
     notifyListeners();
     await _persistGame();
@@ -378,12 +420,45 @@ class GameController extends ChangeNotifier {
     try {
       final Difficulty stored = await _difficultyStore.load();
       if (stored == _spawner.difficulty) return;
-      _spawner = _spawner.withDifficulty(stored);
+      _spawner = _spawner.copyWith(difficulty: stored);
       _dealFreshBoard(bestScore: 0);
       notifyListeners();
     } catch (error, stackTrace) {
       debugPrint('Could not load the difficulty: $error\n$stackTrace');
     }
+  }
+
+  /// Starts the challenge of the day containing [moment].
+  ///
+  /// Takes the moment rather than reading the clock so that tests, and any
+  /// future "yesterday's challenge" screen, can name the day they mean.
+  Future<void> startDailyChallenge(DateTime moment) async {
+    final DailyChallenge challenge = DailyChallenge.on(moment);
+    _freePlaySpawner ??= _spawner;
+    _daily = challenge;
+    _boardSize = DailyChallenge.boardSize;
+    _spawner = _spawner.copyWith(
+      random: Random(challenge.seed),
+      difficulty: DailyChallenge.difficulty,
+    );
+    _dealFreshBoard(bestScore: 0);
+    notifyListeners();
+    await loadBestScore();
+  }
+
+  /// Leaves the challenge and hands the free game back.
+  ///
+  /// The saved game was never overwritten, so this is a plain resume. When
+  /// there was nothing saved, a fresh game is dealt instead.
+  Future<void> leaveDailyChallenge() async {
+    if (_daily == null) return;
+    _daily = null;
+    _spawner = _freePlaySpawner ?? _spawner;
+    _freePlaySpawner = null;
+    final bool resumed = await _resumeSavedGame();
+    if (!resumed) _dealFreshBoard(bestScore: 0);
+    notifyListeners();
+    await loadBestScore();
   }
 
   void _dealFreshBoard({required int bestScore}) {
@@ -408,7 +483,12 @@ class GameController extends ChangeNotifier {
   /// Writes the best score out. Failure is logged, never thrown at the player.
   Future<void> _persistBestScore() async {
     try {
-      await _bestScoreStore.save(_boardSize, difficulty, _state.bestScore);
+      final DailyChallenge? challenge = _daily;
+      if (challenge == null) {
+        await _bestScoreStore.save(_boardSize, difficulty, _state.bestScore);
+      } else {
+        await _dailyBestStore.save(challenge.key, _state.bestScore);
+      }
     } catch (error, stackTrace) {
       debugPrint('Could not save the best score: $error\n$stackTrace');
     }

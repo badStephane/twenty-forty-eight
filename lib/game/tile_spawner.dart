@@ -25,15 +25,17 @@ class TileSpawner {
 
   TileIdGenerator get ids => _ids;
 
-  /// The same spawner at a different difficulty.
+  /// The same spawner with a different level, a different source of
+  /// randomness, or both.
   ///
-  /// Shares the id generator and the random source rather than starting
-  /// fresh ones: restarting the generator would let new tiles reuse ids that
-  /// are still on screen.
-  TileSpawner withDifficulty(Difficulty difficulty) => TileSpawner(
-        random: _random,
+  /// The id generator is always shared, never restarted: a fresh one would
+  /// hand out ids that tiles still on screen are using, and the board view
+  /// animates by id. [random] is replaceable so the daily challenge can seed
+  /// it from the date and deal the same board to everyone.
+  TileSpawner copyWith({Random? random, Difficulty? difficulty}) => TileSpawner(
+        random: random ?? _random,
         ids: _ids,
-        difficulty: difficulty,
+        difficulty: difficulty ?? this.difficulty,
       );
 
   /// A fresh board with 3 or 4 tiles, as the spec requires.

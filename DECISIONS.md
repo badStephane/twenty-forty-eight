@@ -215,6 +215,45 @@ are what a player relies on *instead* of sound in a quiet place, so tying
 them to the sound toggle would be backwards; both platforms already offer a
 system-wide switch.
 
+### 8f. The daily challenge is seeded, pinned, and deliberately not resumable
+
+The randomness was already injected, for tests. Seeding it from the date
+costs almost nothing and turns a solitaire into something comparable: the
+same board for everyone, that day.
+
+Two choices follow from *comparable*, and neither is incidental.
+
+**The board size and the level are pinned** to 4x4 Classic. A score from a
+6x6 Easy run is not worth putting beside one from a 4x4 Hard run, so the
+mode does not allow the question. The selectors stay on screen, greyed out,
+rather than disappearing: a control that vanishes reads as a bug, one that
+greys out reads as a rule.
+
+**A daily run is never saved.** This is the uncomfortable one. Every other
+mode survives being closed. The daily does not, because the internal state
+of a `Random` cannot be serialised: a resumed challenge would spawn
+different tiles from an uninterrupted one, and the two scores would no
+longer be the same contest. The failure would be silent — the game would
+look fine and the leaderboard would be quietly wrong. Refusing to resume is
+visible and therefore honest. The free game saved underneath is untouched,
+so leaving the challenge hands that game straight back.
+
+It can be made resumable without giving up comparability: draw each spawn
+from `Random(seed + moveIndex)` rather than one long-lived generator, and
+store the move count. That was not built, because nothing yet asks for it.
+
+Because nothing is saved, the day's best is written on every move rather
+than at game over. Otherwise closing the app mid-attempt would lose a score
+that was genuinely reached.
+
+`restart()` re-seeds from the same date — the day is one puzzle, so a retry
+has to be a retry of *that* puzzle. The tile id generator is pointedly not
+reset along with it: ids are what the board view animates by, and reusing
+one still on screen is the bug already described in §4.
+
+Retries are unlimited. A one-shot lockout would need state that the mode
+does not otherwise keep, and the exercise gains nothing from policing it.
+
 ## 9. Best scores are split by board size and by level
 
 A 6x6 board gives far more room to combine; an easy game deals no 4s at all.

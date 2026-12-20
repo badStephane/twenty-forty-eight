@@ -5,6 +5,8 @@ import 'package:flutter/services.dart';
 
 import '../game/best_score_store.dart';
 import '../game/board.dart';
+import '../game/daily_best_store.dart';
+import '../game/daily_challenge.dart';
 import '../game/direction.dart';
 import '../game/game_controller.dart';
 import '../game/difficulty_store.dart';
@@ -18,6 +20,7 @@ import 'board_size_selector.dart';
 import 'board_view.dart';
 import 'difficulty_selector.dart';
 import 'direction_pad.dart';
+import 'daily_challenge_toggle.dart';
 import 'outcome_overlay.dart';
 import 'score_panel.dart';
 
@@ -29,6 +32,7 @@ class GamePage extends StatefulWidget {
     required this.soundPreferenceStore,
     required this.difficultyStore,
     required this.savedGameStore,
+    required this.dailyBestStore,
     required this.haptics,
     this.initialBoard,
     super.key,
@@ -41,6 +45,7 @@ class GamePage extends StatefulWidget {
   final SoundPreferenceStore soundPreferenceStore;
   final DifficultyStore difficultyStore;
   final SavedGameStore savedGameStore;
+  final DailyBestStore dailyBestStore;
   final Haptics haptics;
 
   /// Opening position, instead of a random deal.
@@ -76,6 +81,7 @@ class _GamePageState extends State<GamePage> {
       soundPreferenceStore: widget.soundPreferenceStore,
       difficultyStore: widget.difficultyStore,
       savedGameStore: widget.savedGameStore,
+      dailyBestStore: widget.dailyBestStore,
       haptics: widget.haptics,
       initialBoard: widget.initialBoard,
     );
@@ -227,24 +233,50 @@ class _GamePageState extends State<GamePage> {
   /// pair overflows a narrow phone, and dropping to a second line reads far
   /// better than shrinking the labels until they are unreadable.
   Widget _setupControls() {
+    final bool isDaily = _controller.isPlayingDaily;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: <Widget>[
+        DailyChallengeToggle(
+          isPlayingDaily: isDaily,
+          onChanged: _onDailyChanged,
+        ),
+        // Both are dead while the challenge runs rather than hidden: a
+        // control that vanishes reads as a bug, one that greys out reads as
+        // a rule.
         BoardSizeSelector(
           selected: _controller.boardSize,
-          onChanged: _controller.changeBoardSize,
+          onChanged: isDaily ? null : _controller.changeBoardSize,
         ),
         DifficultySelector(
           selected: _controller.difficulty,
-          onChanged: _controller.changeDifficulty,
+          onChanged: isDaily ? null : _controller.changeDifficulty,
         ),
       ],
     );
   }
 
+  void _onDailyChanged(bool wantsDaily) {
+    if (wantsDaily) {
+      // The clock is read here, at the tap, so a session left open
+      // overnight starts the challenge of the day the player is actually in.
+      _controller.startDailyChallenge(DateTime.now());
+    } else {
+      _controller.leaveDailyChallenge();
+    }
+  }
+
   Widget _panel() {
+    final DailyChallenge? challenge = _controller.dailyChallenge;
     return ScorePanel(
+      bestLabel: challenge == null ? 'BEST' : 'TODAY',
+      bestSemanticPrefix:
+          challenge == null ? 'Best score' : "Today's best score",
+      hint: challenge == null
+          ? 'Swipe to move'
+          : 'Daily · ${DailyChallengeToggle.describe(challenge)}',
       score: _controller.state.score,
       bestScore: _controller.state.bestScore,
       onRestart: _controller.restart,

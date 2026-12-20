@@ -12,7 +12,10 @@ class DifficultySelector extends StatelessWidget {
   });
 
   final Difficulty selected;
-  final ValueChanged<Difficulty> onChanged;
+
+  /// Null disables the selector: the daily challenge pins both the
+  /// board size and the level, so changing them is not on offer.
+  final ValueChanged<Difficulty>? onChanged;
 
   /// Said out loud by a screen reader, and shown on a long press.
   static String describe(Difficulty difficulty) => switch (difficulty) {
@@ -35,8 +38,9 @@ class DifficultySelector extends StatelessWidget {
       ],
       selected: <Difficulty>{selected},
       showSelectedIcon: false,
-      onSelectionChanged: (Set<Difficulty> selection) =>
-          onChanged(selection.first),
+      onSelectionChanged: onChanged == null
+          ? null
+          : (Set<Difficulty> selection) => onChanged!(selection.first),
       style: SegmentedButton.styleFrom(
         foregroundColor: AppTheme.bodyText,
         selectedForegroundColor: AppTheme.onAccent,

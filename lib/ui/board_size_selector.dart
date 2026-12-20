@@ -12,7 +12,10 @@ class BoardSizeSelector extends StatelessWidget {
   });
 
   final int selected;
-  final ValueChanged<int> onChanged;
+
+  /// Null disables the selector: the daily challenge pins both the
+  /// board size and the level, so changing them is not on offer.
+  final ValueChanged<int>? onChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +30,9 @@ class BoardSizeSelector extends StatelessWidget {
       ],
       selected: <int>{selected},
       showSelectedIcon: false,
-      onSelectionChanged: (Set<int> selection) => onChanged(selection.first),
+      onSelectionChanged: onChanged == null
+          ? null
+          : (Set<int> selection) => onChanged!(selection.first),
       style: SegmentedButton.styleFrom(
         foregroundColor: AppTheme.bodyText,
         selectedForegroundColor: AppTheme.onAccent,
