@@ -10,6 +10,9 @@ enum SoundEffect {
   /// Two tiles combined.
   merge,
 
+  /// A tile bigger than any before it was built.
+  milestone,
+
   /// No legal move is left.
   gameOver,
 }

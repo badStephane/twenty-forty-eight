@@ -11,6 +11,7 @@ import 'difficulty_store.dart';
 import 'direction.dart';
 import 'game_state.dart';
 import 'haptics.dart';
+import 'milestone.dart';
 import 'move_result.dart';
 import 'saved_game.dart';
 import 'saved_game_store.dart';
@@ -124,6 +125,21 @@ class GameController extends ChangeNotifier {
 
   bool get canUndo => _undoState != null;
 
+  /// The best tile in play.
+  int get highestTile => _state.board.highestValue;
+
+  /// The tile to aim for next. Always one rung up from [highestTile], so
+  /// the game offers a goal that is in reach even when 2048 is not.
+  int get nextGoal => Milestone.nextAfter(highestTile);
+
+  /// The record the last move broke, or null when it broke none.
+  ///
+  /// A one-move event rather than lasting state, like [lastMovements]: the
+  /// view plays it and the next move clears it.
+  int? _milestoneJustReached;
+
+  int? get milestoneJustReached => _milestoneJustReached;
+
   /// Movements from the most recent move, for the UI to animate.
   List<TileMovement> _lastMovements = <TileMovement>[];
 
@@ -159,6 +175,8 @@ class GameController extends ChangeNotifier {
     // The saved tiles keep their ids; the spawner must not reissue them.
     _spawner.ids.reserveAbove(saved.board.highestTileId);
     _lastMovements = <TileMovement>[];
+    // Whatever record the board holds was earned in an earlier sitting.
+    _milestoneJustReached = null;
     _state = GameState(
       board: saved.board,
       score: saved.score,
@@ -238,6 +256,11 @@ class GameController extends ChangeNotifier {
     // so a swipe behind it would move tiles the player cannot see.
     if (_state.isGameOver || _state.isWon) return;
 
+    // Cleared up front, so a blocked swipe cannot leave the last move's
+    // celebration standing.
+    _milestoneJustReached = null;
+    final int highestBefore = highestTile;
+
     final MoveResult result = _state.board.move(direction);
     if (!result.hasChanged) {
       _lastMovements = <TileMovement>[];
@@ -272,6 +295,18 @@ class GameController extends ChangeNotifier {
         (false, false) => GameStatus.gameOver,
       },
     );
+    // Measured before the spawn: a record is earned by merging, never
+    // handed over by a lucky deal. Neither ending shares the moment — the
+    // win has its overlay, and announcing a best-ever tile over a game-over
+    // card would be two contradictory things said at once.
+    final int? milestone = hasJustWon || _state.isGameOver
+        ? null
+        : Milestone.reached(
+            before: highestBefore,
+            after: result.board.highestValue,
+          );
+    _milestoneJustReached = milestone;
+
     // Game over speaks for itself; a merge chime under it would only clutter
     // the moment. Otherwise a merge outranks the plain slide tick.
     if (_state.isGameOver) {
@@ -280,6 +315,9 @@ class GameController extends ChangeNotifier {
     } else if (hasJustWon) {
       _play(SoundEffect.merge);
       _feel(_haptics.win);
+    } else if (milestone != null) {
+      _play(SoundEffect.milestone);
+      _feel(_haptics.milestone);
     } else if (result.gainedScore > 0) {
       _play(SoundEffect.merge);
       _feel(_haptics.merge);
@@ -311,6 +349,8 @@ class GameController extends ChangeNotifier {
     if (previous == null) return;
     _undoState = null;
     _lastMovements = <TileMovement>[];
+    // The record is being taken back along with the move that set it.
+    _milestoneJustReached = null;
     _state = previous.copyWith(bestScore: _state.bestScore);
     notifyListeners();
     _persistGame();
@@ -479,6 +519,7 @@ class GameController extends ChangeNotifier {
 
   void _dealFreshBoard({required int bestScore}) {
     _lastMovements = <TileMovement>[];
+    _milestoneJustReached = null;
     // A new board has no past worth returning to.
     _undoState = null;
     final Board board = _spawner.initialBoard(_boardSize);

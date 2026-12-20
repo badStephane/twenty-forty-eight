@@ -28,6 +28,7 @@ class AudioPlayersSoundPlayer implements SoundPlayer {
   static const Map<SoundEffect, String> _assets = <SoundEffect, String>{
     SoundEffect.move: 'audio/move.wav',
     SoundEffect.merge: 'audio/merge.wav',
+    SoundEffect.milestone: 'audio/milestone.wav',
     SoundEffect.gameOver: 'audio/game_over.wav',
   };
 

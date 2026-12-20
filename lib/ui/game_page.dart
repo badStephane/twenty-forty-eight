@@ -21,6 +21,8 @@ import 'board_size_selector.dart';
 import 'board_view.dart';
 import 'difficulty_selector.dart';
 import 'direction_pad.dart';
+import 'milestone_celebration.dart';
+import 'next_goal_indicator.dart';
 import 'daily_challenge_toggle.dart';
 import 'outcome_overlay.dart';
 import 'score_panel.dart';
@@ -180,7 +182,9 @@ class _GamePageState extends State<GamePage>
         _panel(),
         const SizedBox(height: 12),
         _setupControls(),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        _nextGoal(),
+        const SizedBox(height: 10),
         // Top-aligned rather than centred: centring left a wide empty band
         // under the header on a tall phone.
         Expanded(
@@ -215,6 +219,8 @@ class _GamePageState extends State<GamePage>
                 _panel(),
                 const SizedBox(height: 12),
                 _setupControls(),
+                const SizedBox(height: 12),
+                _nextGoal(),
                 if (_showDirectionPad(context)) ...<Widget>[
                   const SizedBox(height: 12),
                   Center(child: DirectionPad(onMove: _controller.move)),
@@ -279,6 +285,14 @@ class _GamePageState extends State<GamePage>
     }
   }
 
+  /// The rung of the ladder the player is on, and the next one up.
+  Widget _nextGoal() {
+    return NextGoalIndicator(
+      highestTile: _controller.highestTile,
+      nextGoal: _controller.nextGoal,
+    );
+  }
+
   Widget _panel() {
     final DailyChallenge? challenge = _controller.dailyChallenge;
     return ScorePanel(
@@ -313,6 +327,16 @@ class _GamePageState extends State<GamePage>
             dragPreview: _drag.preview,
           ),
         ),
+        // Under the two endings in the stack, not over them. A record that
+        // also ends the game is suppressed upstream, so in practice they
+        // never collide; this only settles who would win if they did.
+        if (_controller.milestoneJustReached != null)
+          MilestoneCelebration(
+            // Keyed by the value, so a new record replays the party
+            // instead of reusing a finished one.
+            key: ValueKey<int>(_controller.milestoneJustReached!),
+            value: _controller.milestoneJustReached!,
+          ),
         if (state.isGameOver)
           GameOverOverlay(
             score: state.score,

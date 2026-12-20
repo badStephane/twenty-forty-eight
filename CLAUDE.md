@@ -138,6 +138,31 @@ Best scores are keyed by board size **and** level. `Difficulty.classic`
 deliberately keeps the old `best_score_<size>` key so records predating
 difficulty levels survive; only the other levels take a suffixed key.
 
+## Milestones
+
+`lib/game/milestone.dart` — pure arithmetic, and deliberately ignorant of
+`GameController.winningValue`: whether 2048 deserves special treatment is a
+question for whoever owns the win.
+
+The game shows `[best tile] → [next]` above the board, and throws a short
+party when a tile beats every previous one. Three suppressions, all
+deliberate:
+
+- **Below `celebrationFloor` (128)** nothing is announced. Doublings come
+  every few seconds early on; celebrating them would cheapen the rest.
+- **Winning** keeps its overlay. 2048 is not also a milestone.
+- **A record that ends the game** stays quiet. "512!" over a game-over card
+  is two contradictory things said at once.
+
+`milestoneJustReached` is a one-move event, like `lastMovements`: set by the
+move that earned it and cleared by the next move, an undo, a fresh deal or
+a resume. The celebration widget is keyed by the value so a new record
+replays it, and it is `IgnorePointer` — a party that swallowed a swipe
+would punish the player for doing well.
+
+The record is measured on the board **before** the spawn: it is earned by
+merging, never handed over by a lucky deal.
+
 ## Sound
 
 Three effects (`lib/game/sound_effect.dart`), played through `audioplayers`.

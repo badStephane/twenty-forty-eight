@@ -1,4 +1,4 @@
-"""Synthesise the game's three sound effects as small mono WAV files.
+"""Synthesise the game's four sound effects as small mono WAV files.
 
 Written rather than downloaded: no licensing question, tiny files, and the
 exact character of each sound is reproducible from this script.
@@ -91,9 +91,31 @@ def game_over():
     return out
 
 
+def milestone():
+    """Three rising notes: the mirror of game_over, and heard far less
+    often, so it is allowed to be the brightest thing in the game."""
+    notes = (523.25, 659.25, 783.99)  # C5, E5, G5
+    each = n_samples(130)
+    total = each * len(notes) + n_samples(160)  # room for the last to ring
+    out = [0.0] * total
+    for index, freq in enumerate(notes):
+        start = index * each
+        # Each note rings on past the next, so the three stack into a chord
+        # rather than reading as three separate pings.
+        length = total - start
+        for i in range(length):
+            t = i / RATE
+            v = (math.sin(2 * math.pi * freq * t)
+                 + 0.35 * math.sin(2 * math.pi * freq * 2 * t)
+                 + 0.12 * math.sin(2 * math.pi * freq * 3 * t))
+            out[start + i] += PEAK * 0.7 * fade(i, length, attack_ms=4) * v / 1.5
+    return out
+
+
 BASE = '/Users/stephane/Documents/mobile-dev/twenty-forty-eight/assets/audio'
 # The tick is deliberately the quietest: it plays on every single swipe.
 write(f'{BASE}/move.wav', normalise(move(), 0.34))
 write(f'{BASE}/merge.wav', normalise(merge(), 0.78))
 write(f'{BASE}/game_over.wav', normalise(game_over(), 0.62))
+write(f'{BASE}/milestone.wav', normalise(milestone(), 0.80))
 print('written')

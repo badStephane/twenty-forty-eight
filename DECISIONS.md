@@ -294,6 +294,46 @@ tested directly for it instead. The same finding explains a quiet
 improvement: before the distance threshold existed, a short quick swipe did
 nothing at all.
 
+### 8h. A goal you can actually reach
+
+2048 is a long way off, and for most games it never arrives. So the board
+now carries the next rung of the ladder — your best tile and the one above
+it — and marks the moment you climb one.
+
+The rules live in `Milestone`, which is pure arithmetic and knows nothing
+about the winning tile. That ignorance is the point: whether 2048 deserves
+its own treatment belongs to whoever owns the win, not to the ladder.
+
+Three things are deliberately *not* celebrated, and each was a judgement
+rather than an oversight:
+
+- **Anything under 128.** Early doublings come every few seconds. Announcing
+  them would be noise, and would make the ones that matter feel cheap.
+- **2048 itself.** It already has an overlay. Two celebrations for one event
+  is worse than either alone.
+- **A record that also ends the game.** Saying "512!" over a card that says
+  there are no moves left is two contradictory messages at once. The ending
+  gets the last word.
+
+The record is read off the board *before* the new tile spawns: it is earned
+by merging, never handed over by a lucky deal.
+
+`milestoneJustReached` is a one-move event rather than lasting state, the
+same shape as `lastMovements` — set by the move that earned it, cleared by
+the next move, an undo, a fresh deal or a resume. Resuming matters: a saved
+game full of 512s was earned in an earlier sitting and should not throw a
+party on launch.
+
+The celebration ignores pointers. A flourish that swallowed the next swipe
+would be a punishment for playing well.
+
+Two things only the screen could settle. The rays first ran from 22% to 46%
+of the board's half-width, which put them behind the plaque so that the
+burst read as a few stray sticks; they now start at 52%. And the whole
+effect was inspected by rendering the widget to a PNG from a test rather
+than by chasing it with simulator screenshots — the celebration lasts a
+second and `simctl` needs about half of one per capture.
+
 ## 9. Best scores are split by board size and by level
 
 A 6x6 board gives far more room to combine; an easy game deals no 4s at all.

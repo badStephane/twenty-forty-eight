@@ -18,6 +18,12 @@ abstract class Haptics {
   /// frozen app.
   void blocked();
 
+  /// A tile bigger than any before it was built.
+  ///
+  /// Distinct from [merge] because it is rare and earned: a merge that
+  /// happens to also be a record should not feel like every other merge.
+  void milestone();
+
   /// The target tile was built.
   void win();
 
@@ -34,6 +40,9 @@ class SilentHaptics implements Haptics {
 
   @override
   void blocked() {}
+
+  @override
+  void milestone() {}
 
   @override
   void win() {}

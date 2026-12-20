@@ -16,11 +16,22 @@ class SystemHaptics implements Haptics {
   /// two, short enough to still be one gesture.
   static const Duration _winGap = Duration(milliseconds: 120);
 
+  /// Shorter than the win's gap, so the two patterns are told apart by
+  /// rhythm as well as by weight.
+  static const Duration _milestoneGap = Duration(milliseconds: 80);
+
   @override
   void merge() => HapticFeedback.lightImpact();
 
   @override
   void blocked() => HapticFeedback.selectionClick();
+
+  @override
+  void milestone() {
+    // Two light taps: heavier than a merge, plainly lighter than winning.
+    HapticFeedback.lightImpact();
+    Future<void>.delayed(_milestoneGap, HapticFeedback.mediumImpact);
+  }
 
   @override
   void win() {

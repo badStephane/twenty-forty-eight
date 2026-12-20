@@ -19,6 +19,9 @@ class _RecordingHaptics implements Haptics {
   void blocked() => felt.add('blocked');
 
   @override
+  void milestone() => felt.add('milestone');
+
+  @override
   void win() => felt.add('win');
 
   @override
@@ -32,6 +35,9 @@ class _FailingHaptics implements Haptics {
 
   @override
   void blocked() => throw Exception('no motor');
+
+  @override
+  void milestone() => throw Exception('no motor');
 
   @override
   void win() => throw Exception('no motor');
