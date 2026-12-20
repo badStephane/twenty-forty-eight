@@ -425,6 +425,14 @@ verified that way.
 - **Haptics are unverified by machine.** A simulator has no motor and a test
   can only assert that a buzz was *requested*. Whether the strengths feel
   right was judged on a device, by hand.
+- **No test can prove the game was heard.** The audio session is
+  `ambient`, which iOS silences with the ring/silent switch; the volume and
+  the output route are outside the app. The integration test checks that
+  playback advances rather than merely that nothing threw, which rules out
+  a dead decoder or a refused session, but a muted handset is
+  indistinguishable from a working one from inside the app. This was not
+  hypothetical: a report of total silence on 2026-12-20 turned out to be
+  the handset's switch, and three green audio tests had said nothing.
 - **The drag's three constants cannot be verified by machine.** How far a
   finger must travel (64 px) and how much of a slide commits the move (0.4)
   are feel, not correctness. The tests pin the numbers so that a change is

@@ -175,6 +175,20 @@ never open an audio device. Anything that can only fail on real hardware —
 a missing asset, an audio session the OS rejects — belongs in
 `integration_test/sound_playback_test.dart`.
 
+**No test can tell you the game was audible.** The session uses
+`AVAudioSessionCategory.ambient`, so iOS silences it with the ring/silent
+switch, and the volume and the output route are outside the app entirely.
+A clip plays to the end regardless. The integration test now checks that
+playback *advances* rather than only that it threw nothing, which is
+strictly more, but a silent phone still looks exactly like a working one
+from inside.
+
+Verified on the phone on 2026-12-20, after a report of no sound: the clip
+decoded, playback ran and the position advanced, with no errors. The cause
+was the handset's silent switch. If it happens again, check the switch
+before the code — and note that playing music proves nothing, because
+media apps use `playback`, which ignores that switch.
+
 ## Expected stack
 
 Flutter / Dart. The README links to Flutter's animation docs, and the project lives under `mobile-dev/`, so Flutter is the intended target rather than a web or native implementation. Confirm with the user before choosing anything else.

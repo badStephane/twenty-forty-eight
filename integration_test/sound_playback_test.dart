@@ -31,6 +31,31 @@ void main() {
     await player.dispose();
   });
 
+  testWidgets('works its way through a clip, not merely without complaint',
+      (WidgetTester tester) async {
+    // The weaker test above passes as long as nothing throws, and that is
+    // not the same as sound. A player can take a clip, report success and
+    // sit at zero for ever. Only a position that moves proves the device is
+    // decoding and advancing through the audio.
+    //
+    // What this still cannot see is whether anything was *audible*: the
+    // volume, the route and the ring/silent switch all live outside the
+    // app, and a clip plays to the end regardless of them.
+    final AudioPlayersSoundPlayer player = AudioPlayersSoundPlayer();
+    await player.ready;
+
+    player.play(SoundEffect.gameOver);
+    await player.lastPlayback;
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+
+    final Duration? position = await player.positionOf(SoundEffect.gameOver);
+    expect(position, isNotNull);
+    expect(position!, greaterThan(Duration.zero),
+        reason: 'playback never left the starting line');
+
+    await player.dispose();
+  });
+
   testWidgets('replays a clip that is already running',
       (WidgetTester tester) async {
     final List<Object> failures = <Object>[];

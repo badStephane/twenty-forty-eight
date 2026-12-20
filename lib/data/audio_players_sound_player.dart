@@ -42,6 +42,15 @@ class AudioPlayersSoundPlayer implements SoundPlayer {
   /// loaded. Await it to prove on a real device that the assets decode.
   Future<void> get ready => _ready;
 
+  /// How far into its clip [effect] has got, or null when it has never
+  /// played.
+  ///
+  /// Exposed for the integration test. A player can accept a clip, report
+  /// no error and still never leave the starting line; only a position that
+  /// moves proves the device is really working through the audio.
+  Future<Duration?> positionOf(SoundEffect effect) async =>
+      _players[effect]?.getCurrentPosition();
+
   /// The playback started by the last [play], so a test need not sleep.
   Future<void>? lastPlayback;
 
