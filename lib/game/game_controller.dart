@@ -26,6 +26,9 @@ class GameController extends ChangeNotifier {
         _bestScoreStore = bestScoreStore,
         _boardSize = boardSize {
     final Board board = initialBoard ?? _spawner.initialBoard(boardSize);
+    // A supplied board was numbered by someone else's generator; keep the
+    // spawner clear of the ids it already uses.
+    _spawner.ids.reserveAbove(board.highestTileId);
     _state = GameState(
       board: board,
       score: 0,

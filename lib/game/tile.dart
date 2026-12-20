@@ -33,4 +33,15 @@ class TileIdGenerator {
   int _next = 0;
 
   int next() => _next++;
+
+  /// Guarantees every future id is greater than [id].
+  ///
+  /// A board built by [Board.fromValues] numbers its tiles from a generator
+  /// of its own. Handing that board to a controller whose spawner has a
+  /// different generator would otherwise let a new tile reuse an id already
+  /// on the board — two tiles claiming to be the same one, which breaks the
+  /// animation that id exists to support.
+  void reserveAbove(int id) {
+    if (id >= _next) _next = id + 1;
+  }
 }
