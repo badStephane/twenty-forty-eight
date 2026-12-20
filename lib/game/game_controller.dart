@@ -50,6 +50,13 @@ class GameController extends ChangeNotifier {
     );
   }
 
+  /// The tile the game is named after, and its stated objective.
+  ///
+  /// Deliberately the same on every board size. 2048 is easier to reach on a
+  /// 6x6, but scaling the target would mean the game no longer asks what its
+  /// own title says it asks.
+  static const int winningValue = 2048;
+
   static const int defaultBoardSize = 4;
 
   /// Board sizes a player may pick between.
@@ -105,7 +112,9 @@ class GameController extends ChangeNotifier {
   /// Does nothing when the game is over, or when the swipe changes no tile —
   /// in that case no tile spawns and the score is untouched.
   void move(Direction direction) {
-    if (_state.isGameOver) return;
+    // Also blocked while the win is on screen: the overlay covers the board,
+    // so a swipe behind it would move tiles the player cannot see.
+    if (_state.isGameOver || _state.isWon) return;
 
     final MoveResult result = _state.board.move(direction);
     if (!result.hasChanged) {
@@ -116,13 +125,24 @@ class GameController extends ChangeNotifier {
     final Board boardWithNewTile = _spawner.spawn(result.board);
     final int score = _state.score + result.gainedScore;
 
+    // The win is announced the first time the target appears, even if that
+    // same move left no legal follow-up: reaching 2048 is the point of the
+    // game and is worth saying out loud. continuePlaying() then finds the
+    // dead board and ends things properly.
+    final bool hasJustWon =
+        !_state.hasWon && boardWithNewTile.highestValue >= winningValue;
+
     _lastMovements = result.movements;
     _state = _state.copyWith(
       board: boardWithNewTile,
       score: score,
       bestScore: score > _state.bestScore ? score : _state.bestScore,
-      status:
-          boardWithNewTile.hasMove ? GameStatus.playing : GameStatus.gameOver,
+      hasWon: _state.hasWon || hasJustWon,
+      status: switch ((hasJustWon, boardWithNewTile.hasMove)) {
+        (true, _) => GameStatus.won,
+        (false, true) => GameStatus.playing,
+        (false, false) => GameStatus.gameOver,
+      },
     );
     // Game over speaks for itself; a merge chime under it would only clutter
     // the moment. Otherwise a merge outranks the plain slide tick.
@@ -134,9 +154,23 @@ class GameController extends ChangeNotifier {
 
     notifyListeners();
 
-    if (_state.isGameOver) {
+    // A win is a natural checkpoint, even though play may continue.
+    if (_state.isGameOver || hasJustWon) {
       _persistBestScore();
     }
+  }
+
+  /// Dismisses the win and carries on with the same board.
+  ///
+  /// Ends the game instead when the winning move happened to be the last
+  /// legal one, since there is nothing to carry on with.
+  void continuePlaying() {
+    if (!_state.isWon) return;
+    _state = _state.copyWith(
+      status: _state.board.hasMove ? GameStatus.playing : GameStatus.gameOver,
+    );
+    notifyListeners();
+    if (_state.isGameOver) _persistBestScore();
   }
 
   /// Turns sound on or off, and remembers the choice.

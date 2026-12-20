@@ -49,6 +49,13 @@ class Board {
   Tile? atIndex(int index) => _cells[index];
 
   /// Indices of every empty cell.
+  /// The largest tile value on the board, or 0 when it is empty.
+  int get highestValue => cells.fold<int>(
+        0,
+        (int highest, Tile? tile) =>
+            tile == null || tile.value <= highest ? highest : tile.value,
+      );
+
   /// The largest id on the board, or -1 when there are no tiles.
   int get highestTileId => cells.fold<int>(
         -1,

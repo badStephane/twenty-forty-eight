@@ -16,7 +16,7 @@ import 'board_size_selector.dart';
 import 'board_view.dart';
 import 'difficulty_selector.dart';
 import 'direction_pad.dart';
-import 'game_over_overlay.dart';
+import 'outcome_overlay.dart';
 import 'score_panel.dart';
 
 /// The game screen: owns the controller and turns gestures into moves.
@@ -259,6 +259,12 @@ class _GamePageState extends State<GamePage> {
           GameOverOverlay(
             score: state.score,
             isBest: state.score > 0 && state.score >= state.bestScore,
+            onRestart: _controller.restart,
+          )
+        else if (state.isWon)
+          WinOverlay(
+            score: state.score,
+            onContinue: _controller.continuePlaying,
             onRestart: _controller.restart,
           ),
       ],
