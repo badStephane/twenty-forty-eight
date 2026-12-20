@@ -196,6 +196,23 @@ playback *advances* rather than only that it threw nothing, which is
 strictly more, but a silent phone still looks exactly like a working one
 from inside.
 
+**The real cause of the silence, found on 2026-12-20:** `main()` built the
+app *before* initialising the binding. `withPersistentStore` constructs
+`AudioPlayersSoundPlayer`, whose constructor reaches straight for the
+platform channels, so the whole of `_prepare` threw "Binding has not yet
+been initialized" into a caught, silent failure, and no clip was ever
+loaded. `shared_preferences` survived it only because it touches a channel
+later, at `load()`. `WidgetsFlutterBinding.ensureInitialized()` now runs
+first, pinned by `test/data/startup_binding_test.dart`.
+
+No widget or integration test can catch this: each initialises a binding on
+its first line, which is exactly why `sound_playback_test.dart` heard every
+clip while the app heard none. **The console on a simulator found it in one
+run** — `flutter run -d <simulator udid>` and read the first twenty lines.
+Reach for that before theorising; and note the phone needs Developer Mode
+for `flutter run`, while `xcrun devicectl device install app` installs
+without it.
+
 Verified on the phone on 2026-12-20, after a report of no sound: the clip
 decoded, playback ran and the position advanced, with no errors. The silent
 switch was blamed at first; the category change above is what followed when
