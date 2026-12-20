@@ -197,16 +197,19 @@ strictly more, but a silent phone still looks exactly like a working one
 from inside.
 
 Verified on the phone on 2026-12-20, after a report of no sound: the clip
-decoded, playback ran and the position advanced, with no errors. The cause
-was the handset's silent switch. If it happens again, check the switch
-before the code — and note that playing music proves nothing, because
-media apps use `playback`, which ignores that switch.
+decoded, playback ran and the position advanced, with no errors. The silent
+switch was blamed at first; the category change above is what followed when
+the report came back a second time.
+
+`flutter install` **uninstalls the old build first**, so every install wipes
+the saved game, the best scores and the sound setting. Expect a fresh board
+after one, and do not read it as a persistence bug.
 
 ## Expected stack
 
 Flutter / Dart. The README links to Flutter's animation docs, and the project lives under `mobile-dev/`, so Flutter is the intended target rather than a web or native implementation. Confirm with the user before choosing anything else.
 
-**Note:** `flutter` and `dart` are not on `PATH` in this environment. Verify the toolchain is installed before trying to build or run; do not assume a build succeeded without running it.
+**Note:** `flutter` and `dart` are on `PATH` via Homebrew (`/opt/homebrew/bin`) as of 2026-12-20. Still never assume a build succeeded without running it.
 
 ## Project layout
 
