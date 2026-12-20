@@ -367,17 +367,39 @@ notes play alone, so no move ever stacks two sounds. The iOS session is
 `ambient`: the game honours the silent switch and mixes with whatever is
 already playing.
 
-## 12. The theme departs from the reference screenshot
+## 12. The colours come from a brand kit, not the reference screenshot
 
-`2048.01.png` is light. The app is dark brown with amber accents, and sliding
-tiles leave motion streaks.
+The app wears the project owner's "Fusion + Swipe" logo kit, kept in
+`design/brand/`. It uses three colours: ink `#1D2340`, merge coral
+`#FF5A36` and cream `#F6F2EA`. Tiles warm from cream to coral as merges
+heat up, then turn to ink. The 2048 tile *is* the logo: ink, coral digits,
+a coral ring.
 
-This was an explicit request from the project owner, made against a different
-reference. It is recorded here because the screenshot is part of the brief,
-and a reviewer comparing the two should know the divergence is deliberate.
-The screenshot remains the reference for *layout and features*; only colour
-departs from it. Every colour lives in `lib/ui/app_theme.dart`, so reverting
-to the light palette means editing one file.
+The kit replaced a short-lived dark brown theme. It is recorded here because
+the screenshot is part of the brief, and a reviewer comparing the two should
+know the divergence is deliberate. The screenshot remains the reference for
+*layout and features*; only colour and identity depart from it.
+
+Three rules from the kit shape the code:
+
+- **Coral belongs to the merged tile.** No control is painted coral: buttons
+  are ink, and secondary controls sit on a sand surface. A player's eye goes
+  to coral, so coral should only mean "a merge happened here".
+- **Below 48 px the symbol drops its speed lines**, which turn to mush at
+  small sizes. `BrandMark.showsSpeedLinesAt` encodes the threshold.
+- **The logo is drawn, not shipped as an image.** `BrandMark` and
+  `LogoAnimation` are painters on the kit's 256-unit grid, so the app takes
+  no SVG dependency for two small marks.
+
+Every colour lives in `lib/ui/app_theme.dart`. `test/ui/brand_palette_test.dart`
+pins each tile to the kit and checks contrast: AA for text in the chrome,
+and 3:1 for tile digits, which are large and bold. The 128 tile is the
+tightest, at 3.9:1.
+
+The launch animation is part of the identity: the logo assembles itself
+the way a merge plays out. It is skipped by a tap and by the system's
+reduce-motion setting. It is off in widget tests, so they open on the
+home screen.
 
 ## 13. Mobile only, and the arrow pad is an accessibility affordance
 
