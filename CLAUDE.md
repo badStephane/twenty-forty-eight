@@ -51,6 +51,21 @@ ink `#1D2340`, merge coral `#FF5A36` and cream `#F6F2EA`, on a light page.
   `ios/Runner.xcodeproj/project.pbxproj` to `AppIcon`, a known bug. Revert
   that file after each run.
 
+### The launch animation
+
+`lib/splash/` comes from the brand kit. The native launch screen is plain
+ink (`flutter_native_splash` in `pubspec.yaml`; regenerate with
+`dart run flutter_native_splash:create`). Flutter then plays `LogoAnimation`
+(1.6 s), holds the finished logo for 0.5 s and fades into the home screen.
+A tap skips it, and so does the system's reduce-motion setting.
+
+`TwentyFortyEightApp.showSplash` is **off by default** and turned on only
+by `withPersistentStore`, so widget tests open on the home screen directly.
+When a test does play the splash, settle the logo before pumping the hold
+(`finishLogo` in `test/ui/splash_test.dart`). The ticker starts a frame
+after the build, and a completion that slips past a bare `pump(duration)`
+leaves the hold timer unstarted, so the test hangs on the splash.
+
 ## The home screen
 
 `lib/ui/home_page.dart` is what the app opens on. It owns no game: it reads
