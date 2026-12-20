@@ -104,20 +104,32 @@ failed depending on whether the spawned tile was a 2 or a 4. Seeding hid the
 problem instead of fixing it. The board was rebuilt so that *both* values end
 the game — a property, not a lucky seed.
 
-## 8. Difficulty changes one number, because the spec allows little else
+## 8. A difficulty is the bag of tiles it deals from
 
-Levels differ only in how often a spawned tile is a 4: never, one in ten,
-roughly one in three.
+A level is a weighted distribution of spawn values (`Difficulty.spawnWeights`),
+not a single probability. That shape was chosen because the brief pulls in two
+directions.
 
-The core instructions fix tile values at 2 or 4, the opening count at 3-4, and
-spawn placement as random. That rules out the obvious alternatives — dealing
-8s, spawning two tiles, choosing the worst cell.
+The **core instructions** fix tile values at 2 or 4, the opening count at 3-4,
+and spawn placement as random — which leaves only the 2-vs-4 ratio to vary.
+Easy, Classic and Hard each stay inside that: never a 4, one in ten, roughly
+one in three.
 
-**A caveat, honestly stated.** The *bonus* section explicitly suggests "the
-ability to choose tile values (e.g. 2, 4, 8, ...)", which would sanction a
-mode that deals 8s. That was not implemented, and the constraint above is
-narrower than the exercise actually imposes. It is a deliberate omission, not
-an oversight in reading the brief.
+The **bonus** section then explicitly invites "the ability to choose tile
+values (e.g. 2, 4, 8, ...)". Chaos takes it up, dealing 8s one spawn in ten.
+It is the only level that leaves the core rules, and a test enforces that —
+if a future level deals something other than 2s and 4s, it fails.
+
+Chaos is not simply "harder". An 8 pairs with neither a 2 nor a 4, so it sits
+in the way until the board catches up; but once it does, it has skipped two
+merges' worth of work. It plays faster and messier rather than strictly
+tougher, which is why it is named for its character and not placed at the end
+of a difficulty ramp.
+
+A cumulative-distribution draw was preferred to a chain of comparisons so that
+adding a value to a level needs no change in the spawner. The cost is that
+the weights must sum to 1 and the insertion order must stay ascending; both
+are covered by tests rather than left to a comment.
 
 Changing level deals a fresh game, as changing board size does: new odds
 applied to a board the old odds already shaped would be neither fair nor
@@ -213,7 +225,6 @@ that does work is written up in `CLAUDE.md`.
 - **No undo.** Boards are immutable and movements are already recorded, so the
   history needed for it is there; nothing consumes it.
 - **Scores are not comparable across installs.** Storage is local only.
-- **The bonus "choose tile values" option is not implemented** — see §8.
 - **`package:flutter/material.dart` is deprecated** in the Flutter version used
   here, in favour of a `material_ui` package that is neither in the SDK nor
   resolvable from pub. `flutter analyze` therefore reports one deprecation per

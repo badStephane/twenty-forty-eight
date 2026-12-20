@@ -19,6 +19,7 @@ class DifficultySelector extends StatelessWidget {
         Difficulty.easy => 'Easy: only 2s are dealt',
         Difficulty.classic => 'Classic: the original game\'s odds',
         Difficulty.hard => 'Hard: 4s are dealt often',
+        Difficulty.chaos => 'Chaos: 2s, 4s and 8s are all dealt',
       };
 
   @override

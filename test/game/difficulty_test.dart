@@ -15,17 +15,23 @@ List<int> valuesOn(Board board) => <int>[
         if (tile != null) tile.value,
     ];
 
-/// How many 4s a spawner produces over [rounds] fresh spawns.
-int countFours(Difficulty difficulty, {int rounds = 400, int seed = 3}) {
+/// Every value a spawner produces over [rounds] fresh spawns.
+List<int> spawnedValues(Difficulty difficulty,
+    {int rounds = 400, int seed = 3}) {
   final TileSpawner spawner =
       TileSpawner(random: Random(seed), difficulty: difficulty);
-  int fours = 0;
-  for (int i = 0; i < rounds; i++) {
-    final Board board = spawner.spawn(Board.empty(4));
-    if (valuesOn(board).single == 4) fours++;
-  }
-  return fours;
+  return <int>[
+    for (int i = 0; i < rounds; i++)
+      valuesOn(spawner.spawn(Board.empty(4))).single,
+  ];
 }
+
+/// How many [value]s a spawner produces over [rounds] fresh spawns.
+int countOf(int value, Difficulty difficulty,
+        {int rounds = 400, int seed = 3}) =>
+    spawnedValues(difficulty, rounds: rounds, seed: seed)
+        .where((int spawned) => spawned == value)
+        .length;
 
 void main() {
   group('Difficulty', () {
@@ -41,12 +47,49 @@ void main() {
     });
 
     test('easy never deals a 4, which is what makes it easy', () {
-      expect(countFours(Difficulty.easy), 0);
+      expect(countOf(4, Difficulty.easy), 0);
     });
 
     test('hard deals far more 4s than classic', () {
-      expect(countFours(Difficulty.hard),
-          greaterThan(countFours(Difficulty.classic)));
+      expect(countOf(4, Difficulty.hard),
+          greaterThan(countOf(4, Difficulty.classic)));
+    });
+
+    test('every level\'s odds add up to one', () {
+      for (final Difficulty difficulty in Difficulty.values) {
+        final double total = difficulty.spawnWeights.values
+            .fold<double>(0, (double sum, double w) => sum + w);
+        expect(total, closeTo(1.0, 1e-9), reason: difficulty.name);
+      }
+    });
+
+    test('only chaos departs from the spec\'s 2s and 4s', () {
+      // The core brief fixes tile values at 2 or 4. Chaos is the bonus
+      // option that relaxes it, and must be the only one that does.
+      for (final Difficulty difficulty in Difficulty.values) {
+        if (difficulty == Difficulty.chaos) continue;
+        expect(difficulty.spawnWeights.keys, everyElement(anyOf(2, 4)),
+            reason: difficulty.name);
+      }
+    });
+  });
+
+  group('Chaos', () {
+    test('deals 8s, which no other level does', () {
+      expect(countOf(8, Difficulty.chaos), greaterThan(0));
+      for (final Difficulty difficulty in Difficulty.values) {
+        if (difficulty == Difficulty.chaos) continue;
+        expect(countOf(8, difficulty), 0, reason: difficulty.name);
+      }
+    });
+
+    test('deals nothing but 2s, 4s and 8s', () {
+      expect(spawnedValues(Difficulty.chaos), everyElement(anyOf(2, 4, 8)));
+    });
+
+    test('deals 8s less often than 2s, so the board stays playable', () {
+      expect(
+          countOf(8, Difficulty.chaos), lessThan(countOf(2, Difficulty.chaos)));
     });
   });
 

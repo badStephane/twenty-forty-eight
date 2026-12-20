@@ -37,10 +37,14 @@ widget should hold a raw hex literal.
 
 ## Difficulty
 
-`lib/game/difficulty.dart`. Levels differ only in `fourProbability`, and
-that is a constraint, not an oversight: the README fixes tile values (2 or
-4), the opening tile count (3-4) and random spawn placement, so every other
-lever would break the spec. Keep it that way unless the spec changes.
+`lib/game/difficulty.dart`. A level is a weighted bag of spawn values
+(`spawnWeights`), drawn by cumulative distribution in `TileSpawner`.
+
+Easy, Classic and Hard stay inside the core brief's "2 or 4". **Chaos is the
+only level allowed to leave it**, on the strength of the bonus section's
+"choose tile values (e.g. 2, 4, 8, ...)"; a test in `difficulty_test.dart`
+fails if any other level deals something else. Weights must sum to 1 and be
+listed in ascending order — also tested.
 
 Best scores are keyed by board size **and** level. `Difficulty.classic`
 deliberately keeps the old `best_score_<size>` key so records predating

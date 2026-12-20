@@ -47,6 +47,21 @@ class TileSpawner {
     return board;
   }
 
+  /// Draws a tile value from the current difficulty's weights.
+  ///
+  /// Walks the cumulative distribution, so adding a value to a level needs no
+  /// change here. Falls back to the first value only to absorb the rounding
+  /// error a sum of doubles can leave just short of 1.
+  int _drawValue() {
+    final double roll = _random.nextDouble();
+    double cumulative = 0;
+    for (final MapEntry<int, double> entry in difficulty.spawnWeights.entries) {
+      cumulative += entry.value;
+      if (roll < cumulative) return entry.key;
+    }
+    return difficulty.spawnWeights.keys.first;
+  }
+
   /// A copy of [board] with one new tile in a random empty cell.
   ///
   /// Throws [StateError] when the board is full. Callers spawn only after a
@@ -58,7 +73,6 @@ class TileSpawner {
       throw StateError('Cannot spawn a tile: the board is full');
     }
     final int index = empty[_random.nextInt(empty.length)];
-    final int value = _random.nextDouble() < difficulty.fourProbability ? 4 : 2;
-    return board.withTileAt(index, Tile(id: _ids.next(), value: value));
+    return board.withTileAt(index, Tile(id: _ids.next(), value: _drawValue()));
   }
 }
