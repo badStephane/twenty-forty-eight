@@ -17,6 +17,7 @@ import 'game/saved_game_store.dart';
 import 'game/sound_player.dart';
 import 'game/sound_preference_store.dart';
 import 'ui/game_page.dart';
+import 'splash/splash_screen.dart';
 import 'ui/home_page.dart';
 import 'ui/app_theme.dart';
 
@@ -31,6 +32,7 @@ class TwentyFortyEightApp extends StatelessWidget {
     DailyBestStore? dailyBestStore,
     Haptics? haptics,
     this.initialBoard,
+    this.showSplash = false,
     super.key,
   })  : soundPlayer = soundPlayer ?? const SilentSoundPlayer(),
         soundPreferenceStore =
@@ -60,6 +62,12 @@ class TwentyFortyEightApp extends StatelessWidget {
   /// how the widget tests open straight onto a known position.
   final Board? initialBoard;
 
+  /// Whether to open on the animated logo before the home screen.
+  ///
+  /// Off by default, so widget tests start on the home screen without
+  /// sitting through two seconds of animation; the real app turns it on.
+  final bool showSplash;
+
   /// The real app: persistent storage and real audio.
   factory TwentyFortyEightApp.withPersistentStore() => TwentyFortyEightApp(
         bestScoreStore: SharedPreferencesBestScoreStore(),
@@ -69,6 +77,7 @@ class TwentyFortyEightApp extends StatelessWidget {
         savedGameStore: SharedPreferencesSavedGameStore(),
         dailyBestStore: SharedPreferencesDailyBestStore(),
         haptics: const SystemHaptics(),
+        showSplash: true,
       );
 
   @override
@@ -86,19 +95,23 @@ class TwentyFortyEightApp extends StatelessWidget {
       ),
       home: initialBoard != null
           ? _gamePage(const GameStart.resume())
-          // Builder, so the callback gets a context below the navigator
-          // this MaterialApp is about to build.
-          : Builder(
-              builder: (BuildContext context) => HomePage(
-                savedGameStore: savedGameStore,
-                bestScoreStore: bestScoreStore,
-                difficultyStore: difficultyStore,
-                dailyBestStore: dailyBestStore,
-                onPlay: (GameStart intent) => _play(context, intent),
-              ),
-            ),
+          : showSplash
+              ? SplashScreen(next: _home())
+              : _home(),
     );
   }
+
+  /// Builder, so the callback gets a context below the navigator this
+  /// MaterialApp is about to build.
+  Widget _home() => Builder(
+        builder: (BuildContext context) => HomePage(
+          savedGameStore: savedGameStore,
+          bestScoreStore: bestScoreStore,
+          difficultyStore: difficultyStore,
+          dailyBestStore: dailyBestStore,
+          onPlay: (GameStart intent) => _play(context, intent),
+        ),
+      );
 
   /// Opens the chosen game, and returns when the player comes back — which
   /// is the home screen's cue to re-read the save and the records.
