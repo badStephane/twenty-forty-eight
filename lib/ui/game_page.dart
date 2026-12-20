@@ -9,6 +9,7 @@ import '../game/direction.dart';
 import '../game/game_controller.dart';
 import '../game/difficulty_store.dart';
 import '../game/game_state.dart';
+import '../game/saved_game_store.dart';
 import '../game/sound_player.dart';
 import '../game/sound_preference_store.dart';
 import '../game/tile_spawner.dart';
@@ -26,6 +27,7 @@ class GamePage extends StatefulWidget {
     required this.soundPlayer,
     required this.soundPreferenceStore,
     required this.difficultyStore,
+    required this.savedGameStore,
     this.initialBoard,
     super.key,
   });
@@ -36,6 +38,7 @@ class GamePage extends StatefulWidget {
   final SoundPlayer soundPlayer;
   final SoundPreferenceStore soundPreferenceStore;
   final DifficultyStore difficultyStore;
+  final SavedGameStore savedGameStore;
 
   /// Opening position, instead of a random deal.
   ///
@@ -69,11 +72,10 @@ class _GamePageState extends State<GamePage> {
       soundPlayer: widget.soundPlayer,
       soundPreferenceStore: widget.soundPreferenceStore,
       difficultyStore: widget.difficultyStore,
+      savedGameStore: widget.savedGameStore,
       initialBoard: widget.initialBoard,
     );
-    // Difficulty first: it deals the board the best score then belongs to.
-    _controller.loadDifficulty().then((void _) => _controller.loadBestScore());
-    _controller.loadSoundPreference();
+    _controller.start();
   }
 
   @override

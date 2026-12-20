@@ -135,6 +135,49 @@ Changing level deals a fresh game, as changing board size does: new odds
 applied to a board the old odds already shaped would be neither fair nor
 meaningful.
 
+## 8b. Winning is a moment, not an end
+
+The brief's first line states the objective: build a tile worth 2048. So
+the game has to notice.
+
+It is modelled as two things rather than one. `GameState.hasWon` is a fact
+about the game; `GameStatus.won` is the announcement. `continuePlaying()`
+clears the second and keeps the first, which is what stops the message
+reappearing each time another 2048 appears. Collapsing them into a single
+flag would have meant either nagging the player or forgetting that they won.
+
+Winning on the last legal move is handled rather than hidden: the win is
+announced anyway, because reaching 2048 is the point, and continuing then
+finds the dead board and ends the game properly.
+
+The target stays 2048 on every board size. It is easier on a 6x6, but
+scaling it would mean the game stops asking what its title says it asks.
+
+## 8c. A saved game is validated like any other input
+
+Closing the app used to lose the board. It now survives, which on mobile is
+the difference between a game people return to and one they do not.
+
+The save keeps tile **ids**, not just values. Ids are what the board view
+animates by; restoring values alone would let a freshly spawned tile reuse
+a live id — the same class of bug as §4, arriving by a different route.
+
+Storage is outside the program, so `SavedGame.fromMap` trusts nothing: types,
+ranges, the cell count, duplicate ids, and that every value is a power of
+two. Anything unexpected discards the whole save. Losing one game in
+progress is a far smaller cost than starting into an impossible board, so
+it never throws and never half-restores. The map carries a version, so a
+save written by a future build is refused rather than misread.
+
+The best score is deliberately *not* in the save. It is already persisted on
+its own, keyed by size and level, and storing it twice would invite the two
+copies to disagree.
+
+Startup funnels through one method, `GameController.start()`. The order is
+forced: a save carries its own board size and level, so it must be restored
+before anything that deals a fresh board, and the best score comes last
+because which record applies depends on both.
+
 ## 9. Best scores are split by board size and by level
 
 A 6x6 board gives far more room to combine; an easy game deals no 4s at all.
@@ -210,18 +253,18 @@ blind:
   widget test opens an audio session. The integration test caught it on first
   run.
 
-Verifying that the best score survives a relaunch also needed care: running
+Verifying that anything survives a relaunch needed care: running
 `flutter test integration_test` installs the app fresh and uninstalls it
-afterwards, so two such runs can never demonstrate persistence. The procedure
-that does work is written up in `CLAUDE.md`.
+afterwards, so two such runs can never demonstrate persistence. The
+procedure that does work — seed on one launch, observe on the next, and
+check the container UUID to prove nothing was reinstalled between them — is
+written up in `CLAUDE.md`. Both the best score and the saved game were
+verified that way.
 
 ---
 
 ## Known limitations
 
-- **No saved game.** Closing the app loses the board; only the best score,
-  chosen level and sound setting persist. `GamePage` accepts an
-  `initialBoard`, so the restore path exists but is unused.
 - **No undo.** Boards are immutable and movements are already recorded, so the
   history needed for it is there; nothing consumes it.
 - **Scores are not comparable across installs.** Storage is local only.

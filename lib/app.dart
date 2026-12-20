@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'data/audio_players_sound_player.dart';
 import 'data/shared_preferences_best_score_store.dart';
 import 'data/shared_preferences_difficulty_store.dart';
+import 'data/shared_preferences_saved_game_store.dart';
 import 'data/shared_preferences_sound_preference_store.dart';
 import 'game/best_score_store.dart';
 import 'game/board.dart';
 import 'game/difficulty_store.dart';
+import 'game/saved_game_store.dart';
 import 'game/sound_player.dart';
 import 'game/sound_preference_store.dart';
 import 'ui/game_page.dart';
@@ -19,12 +21,14 @@ class TwentyFortyEightApp extends StatelessWidget {
     SoundPlayer? soundPlayer,
     SoundPreferenceStore? soundPreferenceStore,
     DifficultyStore? difficultyStore,
+    SavedGameStore? savedGameStore,
     this.initialBoard,
     super.key,
   })  : soundPlayer = soundPlayer ?? const SilentSoundPlayer(),
         soundPreferenceStore =
             soundPreferenceStore ?? InMemorySoundPreferenceStore(),
-        difficultyStore = difficultyStore ?? InMemoryDifficultyStore();
+        difficultyStore = difficultyStore ?? InMemoryDifficultyStore(),
+        savedGameStore = savedGameStore ?? InMemorySavedGameStore();
 
   /// Injected rather than built here, so tests can supply an in-memory store.
   final BestScoreStore bestScoreStore;
@@ -33,6 +37,7 @@ class TwentyFortyEightApp extends StatelessWidget {
   final SoundPlayer soundPlayer;
   final SoundPreferenceStore soundPreferenceStore;
   final DifficultyStore difficultyStore;
+  final SavedGameStore savedGameStore;
 
   /// Opening position, instead of a random deal. See [GamePage.initialBoard].
   final Board? initialBoard;
@@ -43,6 +48,7 @@ class TwentyFortyEightApp extends StatelessWidget {
         soundPlayer: AudioPlayersSoundPlayer(),
         soundPreferenceStore: SharedPreferencesSoundPreferenceStore(),
         difficultyStore: SharedPreferencesDifficultyStore(),
+        savedGameStore: SharedPreferencesSavedGameStore(),
       );
 
   @override
@@ -63,6 +69,7 @@ class TwentyFortyEightApp extends StatelessWidget {
         soundPlayer: soundPlayer,
         soundPreferenceStore: soundPreferenceStore,
         difficultyStore: difficultyStore,
+        savedGameStore: savedGameStore,
         initialBoard: initialBoard,
       ),
     );

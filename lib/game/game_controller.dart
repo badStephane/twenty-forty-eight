@@ -7,6 +7,8 @@ import 'difficulty_store.dart';
 import 'direction.dart';
 import 'game_state.dart';
 import 'move_result.dart';
+import 'saved_game.dart';
+import 'saved_game_store.dart';
 import 'sound_effect.dart';
 import 'sound_player.dart';
 import 'sound_preference_store.dart';
@@ -28,10 +30,12 @@ class GameController extends ChangeNotifier {
     SoundPlayer soundPlayer = const SilentSoundPlayer(),
     SoundPreferenceStore? soundPreferenceStore,
     DifficultyStore? difficultyStore,
+    SavedGameStore? savedGameStore,
     int boardSize = defaultBoardSize,
     Board? initialBoard,
   })  : _spawner = spawner,
         _difficultyStore = difficultyStore ?? InMemoryDifficultyStore(),
+        _savedGameStore = savedGameStore ?? InMemorySavedGameStore(),
         _bestScoreStore = bestScoreStore,
         _soundPlayer = soundPlayer,
         _soundPreferenceStore =
@@ -65,6 +69,7 @@ class GameController extends ChangeNotifier {
   TileSpawner _spawner;
   final BestScoreStore _bestScoreStore;
   final DifficultyStore _difficultyStore;
+  final SavedGameStore _savedGameStore;
 
   /// The level in play. Read from the spawner, which is what it actually
   /// changes, so the two can never drift apart.
@@ -92,6 +97,64 @@ class GameController extends ChangeNotifier {
   List<TileMovement> get lastMovements => List<TileMovement>.unmodifiable(
         _lastMovements,
       );
+
+  /// Brings the controller up: settings, then the game in progress.
+  ///
+  /// Order matters. A saved game carries its own board size and level, so it
+  /// is restored before anything that would deal a fresh board, and the best
+  /// score is loaded last because which record applies depends on both.
+  Future<void> start() async {
+    await loadSoundPreference();
+    final bool resumed = await _resumeSavedGame();
+    if (!resumed) await loadDifficulty();
+    await loadBestScore();
+  }
+
+  /// Puts a stored game back on the board. False when there is none.
+  Future<bool> _resumeSavedGame() async {
+    SavedGame? saved;
+    try {
+      saved = await _savedGameStore.load();
+    } catch (error, stackTrace) {
+      debugPrint('Could not read the saved game: $error\n$stackTrace');
+      return false;
+    }
+    if (saved == null) return false;
+
+    _boardSize = saved.board.size;
+    _spawner = _spawner.withDifficulty(saved.difficulty);
+    // The saved tiles keep their ids; the spawner must not reissue them.
+    _spawner.ids.reserveAbove(saved.board.highestTileId);
+    _lastMovements = <TileMovement>[];
+    _state = GameState(
+      board: saved.board,
+      score: saved.score,
+      bestScore: 0,
+      // The win was announced when it happened. Resuming mid-game should
+      // not replay the moment, only remember that it occurred.
+      hasWon: saved.hasWon,
+      status: saved.board.hasMove ? GameStatus.playing : GameStatus.gameOver,
+    );
+    notifyListeners();
+    return true;
+  }
+
+  /// Writes the game in progress out, so closing the app does not lose it.
+  ///
+  /// Fire-and-forget, like the other stores: a failed write costs a resume,
+  /// never a move.
+  Future<void> _persistGame() async {
+    try {
+      await _savedGameStore.save(SavedGame(
+        board: _state.board,
+        score: _state.score,
+        difficulty: difficulty,
+        hasWon: _state.hasWon,
+      ));
+    } catch (error, stackTrace) {
+      debugPrint('Could not save the game: $error\n$stackTrace');
+    }
+  }
 
   /// Loads the stored best score. Call once at startup.
   ///
@@ -153,6 +216,7 @@ class GameController extends ChangeNotifier {
     }
 
     notifyListeners();
+    _persistGame();
 
     // A win is a natural checkpoint, even though play may continue.
     if (_state.isGameOver || hasJustWon) {
@@ -170,6 +234,7 @@ class GameController extends ChangeNotifier {
       status: _state.board.hasMove ? GameStatus.playing : GameStatus.gameOver,
     );
     notifyListeners();
+    _persistGame();
     if (_state.isGameOver) _persistBestScore();
   }
 
@@ -211,6 +276,7 @@ class GameController extends ChangeNotifier {
   void restart() {
     _dealFreshBoard(bestScore: _state.bestScore);
     notifyListeners();
+    _persistGame();
   }
 
   /// Switches to a different board size and deals a fresh game.
@@ -226,6 +292,7 @@ class GameController extends ChangeNotifier {
     _boardSize = size;
     _dealFreshBoard(bestScore: 0);
     notifyListeners();
+    await _persistGame();
     await loadBestScore();
   }
 
@@ -240,6 +307,7 @@ class GameController extends ChangeNotifier {
     _spawner = _spawner.withDifficulty(difficulty);
     _dealFreshBoard(bestScore: 0);
     notifyListeners();
+    await _persistGame();
     try {
       await _difficultyStore.save(difficulty);
     } catch (error, stackTrace) {

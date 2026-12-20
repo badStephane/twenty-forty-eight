@@ -49,6 +49,16 @@ class Board {
   Tile? atIndex(int index) => _cells[index];
 
   /// Indices of every empty cell.
+  /// A board from tiles that already carry their ids, or null when the
+  /// cells do not describe a square board of [size].
+  ///
+  /// Returns null rather than throwing because its only caller is restoring
+  /// from storage, where bad data is expected rather than exceptional.
+  static Board? tryFromCells(int size, List<Tile?> cells) {
+    if (size < 2 || cells.length != size * size) return null;
+    return Board._(size, List<Tile?>.unmodifiable(cells));
+  }
+
   /// The largest tile value on the board, or 0 when it is empty.
   int get highestValue => cells.fold<int>(
         0,

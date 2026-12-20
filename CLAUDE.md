@@ -35,6 +35,27 @@ screenshot the user supplied, **not** on `2048.01.png`.
 the reference for colour. All colours live in `lib/ui/app_theme.dart` — no
 widget should hold a raw hex literal.
 
+## Saved games
+
+`lib/game/saved_game.dart` holds the game in progress; the JSON lives in
+`lib/data/shared_preferences_saved_game_store.dart`. Tile **ids** are part
+of the save — the board view animates by them, and a resume whose ids
+collided with freshly spawned ones would animate the wrong tiles.
+
+`SavedGame.fromMap` treats storage as untrusted: every field is checked and
+anything unexpected discards the whole save rather than half-restoring.
+`toMap` carries a `version`; bump it whenever the shape changes, so an old
+save is refused instead of misread.
+
+`GameController.start()` is the single startup path. Order matters: a save
+carries its own board size and level, so it is restored before anything
+that would deal a fresh board, and the best score is loaded last because
+which record applies depends on both.
+
+Verified across two launches on the simulator on 2026-12-20, using the
+probe recipe below; the container UUID was checked to confirm nothing was
+reinstalled between them.
+
 ## Difficulty
 
 `lib/game/difficulty.dart`. A level is a weighted bag of spawn values
