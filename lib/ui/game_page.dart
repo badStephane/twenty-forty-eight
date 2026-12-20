@@ -7,12 +7,14 @@ import '../game/best_score_store.dart';
 import '../game/board.dart';
 import '../game/direction.dart';
 import '../game/game_controller.dart';
+import '../game/difficulty_store.dart';
 import '../game/game_state.dart';
 import '../game/sound_player.dart';
 import '../game/sound_preference_store.dart';
 import '../game/tile_spawner.dart';
 import 'board_size_selector.dart';
 import 'board_view.dart';
+import 'difficulty_selector.dart';
 import 'direction_pad.dart';
 import 'game_over_overlay.dart';
 import 'score_panel.dart';
@@ -23,6 +25,7 @@ class GamePage extends StatefulWidget {
     required this.bestScoreStore,
     required this.soundPlayer,
     required this.soundPreferenceStore,
+    required this.difficultyStore,
     this.initialBoard,
     super.key,
   });
@@ -32,6 +35,7 @@ class GamePage extends StatefulWidget {
   /// Injected like the stores, so tests can assert on sound without audio.
   final SoundPlayer soundPlayer;
   final SoundPreferenceStore soundPreferenceStore;
+  final DifficultyStore difficultyStore;
 
   /// Opening position, instead of a random deal.
   ///
@@ -64,9 +68,11 @@ class _GamePageState extends State<GamePage> {
       bestScoreStore: widget.bestScoreStore,
       soundPlayer: widget.soundPlayer,
       soundPreferenceStore: widget.soundPreferenceStore,
+      difficultyStore: widget.difficultyStore,
       initialBoard: widget.initialBoard,
     );
-    _controller.loadBestScore();
+    // Difficulty first: it deals the board the best score then belongs to.
+    _controller.loadDifficulty().then((void _) => _controller.loadBestScore());
     _controller.loadSoundPreference();
   }
 
@@ -150,7 +156,7 @@ class _GamePageState extends State<GamePage> {
       children: <Widget>[
         _panel(),
         const SizedBox(height: 12),
-        _sizeSelector(),
+        _setupControls(),
         const SizedBox(height: 16),
         // Top-aligned rather than centred: centring left a wide empty band
         // under the header on a tall phone.
@@ -185,7 +191,7 @@ class _GamePageState extends State<GamePage> {
               children: <Widget>[
                 _panel(),
                 const SizedBox(height: 12),
-                _sizeSelector(),
+                _setupControls(),
                 if (_showDirectionPad(context)) ...<Widget>[
                   const SizedBox(height: 12),
                   Center(child: DirectionPad(onMove: _controller.move)),
@@ -209,13 +215,25 @@ class _GamePageState extends State<GamePage> {
   bool _showDirectionPad(BuildContext context) =>
       MediaQuery.of(context).accessibleNavigation;
 
-  Widget _sizeSelector() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: BoardSizeSelector(
-        selected: _controller.boardSize,
-        onChanged: _controller.changeBoardSize,
-      ),
+  /// The two game-setup controls, side by side where there is room.
+  ///
+  /// Wrap rather than Row: at three difficulty labels plus three sizes the
+  /// pair overflows a narrow phone, and dropping to a second line reads far
+  /// better than shrinking the labels until they are unreadable.
+  Widget _setupControls() {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: <Widget>[
+        BoardSizeSelector(
+          selected: _controller.boardSize,
+          onChanged: _controller.changeBoardSize,
+        ),
+        DifficultySelector(
+          selected: _controller.difficulty,
+          onChanged: _controller.changeDifficulty,
+        ),
+      ],
     );
   }
 

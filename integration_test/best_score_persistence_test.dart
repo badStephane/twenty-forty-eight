@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:twenty_forty_eight/game/difficulty.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:twenty_forty_eight/data/shared_preferences_best_score_store.dart';
 
@@ -24,34 +25,34 @@ void main() {
       (_) async {
     final SharedPreferencesBestScoreStore store =
         SharedPreferencesBestScoreStore();
-    await store.save(4, 1234);
+    await store.save(4, Difficulty.classic, 1234);
 
     // Drops the Dart-side cache and re-reads through the platform channel.
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.reload();
 
-    expect(await store.load(4), 1234);
+    expect(await store.load(4, Difficulty.classic), 1234);
   });
 
   testWidgets('each board size keeps its own record', (_) async {
     final SharedPreferencesBestScoreStore store =
         SharedPreferencesBestScoreStore();
 
-    await store.save(4, 1234);
-    await store.save(6, 99);
+    await store.save(4, Difficulty.classic, 1234);
+    await store.save(6, Difficulty.classic, 99);
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     await prefs.reload();
 
-    expect(await store.load(4), 1234);
-    expect(await store.load(6), 99);
+    expect(await store.load(4, Difficulty.classic), 1234);
+    expect(await store.load(6, Difficulty.classic), 99);
     // An unused size must answer 0 rather than leak another's score.
-    expect(await store.load(5), 0);
+    expect(await store.load(5, Difficulty.classic), 0);
   });
 
   testWidgets('an absent record reads as zero, not as an error', (_) async {
     final SharedPreferencesBestScoreStore store =
         SharedPreferencesBestScoreStore();
 
-    expect(await store.load(4), 0);
+    expect(await store.load(4, Difficulty.classic), 0);
   });
 }

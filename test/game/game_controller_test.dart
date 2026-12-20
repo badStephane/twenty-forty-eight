@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:twenty_forty_eight/game/best_score_store.dart';
 import 'package:twenty_forty_eight/game/board.dart';
+import 'package:twenty_forty_eight/game/difficulty.dart';
 import 'package:twenty_forty_eight/game/direction.dart';
 import 'package:twenty_forty_eight/game/game_controller.dart';
 import 'package:twenty_forty_eight/game/game_state.dart';
@@ -11,10 +12,11 @@ import 'package:twenty_forty_eight/game/tile_spawner.dart';
 /// A store that fails on every call, to check the controller stays playable.
 class _FailingBestScoreStore implements BestScoreStore {
   @override
-  Future<int> load(int boardSize) async => throw Exception('load failed');
+  Future<int> load(int boardSize, Difficulty difficulty) async =>
+      throw Exception('load failed');
 
   @override
-  Future<void> save(int boardSize, int score) async =>
+  Future<void> save(int boardSize, Difficulty difficulty, int score) async =>
       throw Exception('save failed');
 }
 
@@ -289,8 +291,8 @@ void main() {
 
     test('keeps a separate best score per size', () async {
       final BestScoreStore store = InMemoryBestScoreStore();
-      await store.save(4, 900);
-      await store.save(6, 50);
+      await store.save(4, Difficulty.classic, 900);
+      await store.save(6, Difficulty.classic, 50);
       final GameController controller = buildController(store: store);
       await controller.loadBestScore();
       expect(controller.state.bestScore, 900);

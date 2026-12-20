@@ -1,26 +1,40 @@
 import 'dart:math';
 
 import 'board.dart';
+import 'difficulty.dart';
 import 'tile.dart';
 
 /// Places new tiles on the board.
 ///
 /// [random] is injectable so tests can seed it and stay deterministic.
 class TileSpawner {
-  TileSpawner({Random? random, TileIdGenerator? ids})
-      : _random = random ?? Random(),
+  TileSpawner({
+    Random? random,
+    TileIdGenerator? ids,
+    this.difficulty = Difficulty.classic,
+  })  : _random = random ?? Random(),
         _ids = ids ?? TileIdGenerator();
-
-  /// Chance that a spawned tile is a 4 rather than a 2.
-  static const double fourProbability = 0.1;
 
   static const int minStartingTiles = 3;
   static const int maxStartingTiles = 4;
+
+  final Difficulty difficulty;
 
   final Random _random;
   final TileIdGenerator _ids;
 
   TileIdGenerator get ids => _ids;
+
+  /// The same spawner at a different difficulty.
+  ///
+  /// Shares the id generator and the random source rather than starting
+  /// fresh ones: restarting the generator would let new tiles reuse ids that
+  /// are still on screen.
+  TileSpawner withDifficulty(Difficulty difficulty) => TileSpawner(
+        random: _random,
+        ids: _ids,
+        difficulty: difficulty,
+      );
 
   /// A fresh board with 3 or 4 tiles, as the spec requires.
   Board initialBoard(int size) {
@@ -44,7 +58,7 @@ class TileSpawner {
       throw StateError('Cannot spawn a tile: the board is full');
     }
     final int index = empty[_random.nextInt(empty.length)];
-    final int value = _random.nextDouble() < fourProbability ? 4 : 2;
+    final int value = _random.nextDouble() < difficulty.fourProbability ? 4 : 2;
     return board.withTileAt(index, Tile(id: _ids.next(), value: value));
   }
 }

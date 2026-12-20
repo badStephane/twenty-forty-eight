@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 
 import 'best_score_store.dart';
 import 'board.dart';
+import 'difficulty.dart';
+import 'difficulty_store.dart';
 import 'direction.dart';
 import 'game_state.dart';
 import 'move_result.dart';
@@ -25,9 +27,11 @@ class GameController extends ChangeNotifier {
     required BestScoreStore bestScoreStore,
     SoundPlayer soundPlayer = const SilentSoundPlayer(),
     SoundPreferenceStore? soundPreferenceStore,
+    DifficultyStore? difficultyStore,
     int boardSize = defaultBoardSize,
     Board? initialBoard,
   })  : _spawner = spawner,
+        _difficultyStore = difficultyStore ?? InMemoryDifficultyStore(),
         _bestScoreStore = bestScoreStore,
         _soundPlayer = soundPlayer,
         _soundPreferenceStore =
@@ -51,8 +55,13 @@ class GameController extends ChangeNotifier {
   /// Board sizes a player may pick between.
   static const List<int> availableBoardSizes = <int>[4, 5, 6];
 
-  final TileSpawner _spawner;
+  TileSpawner _spawner;
   final BestScoreStore _bestScoreStore;
+  final DifficultyStore _difficultyStore;
+
+  /// The level in play. Read from the spawner, which is what it actually
+  /// changes, so the two can never drift apart.
+  Difficulty get difficulty => _spawner.difficulty;
   final SoundPlayer _soundPlayer;
   final SoundPreferenceStore _soundPreferenceStore;
 
@@ -83,7 +92,7 @@ class GameController extends ChangeNotifier {
   /// rather than refusing to start.
   Future<void> loadBestScore() async {
     try {
-      final int best = await _bestScoreStore.load(_boardSize);
+      final int best = await _bestScoreStore.load(_boardSize, difficulty);
       _state = _state.copyWith(bestScore: best);
       notifyListeners();
     } catch (error, stackTrace) {
@@ -186,6 +195,38 @@ class GameController extends ChangeNotifier {
     await loadBestScore();
   }
 
+  /// Switches level and deals a fresh game, keeping the board size.
+  ///
+  /// Mid-game the odds have already shaped the board, so changing them in
+  /// place would be neither fair nor meaningful. The best score is reloaded
+  /// because records are kept per level. Does nothing when the level is
+  /// already the current one, so tapping where you are does not wipe a game.
+  Future<void> changeDifficulty(Difficulty difficulty) async {
+    if (difficulty == _spawner.difficulty) return;
+    _spawner = _spawner.withDifficulty(difficulty);
+    _dealFreshBoard(bestScore: 0);
+    notifyListeners();
+    try {
+      await _difficultyStore.save(difficulty);
+    } catch (error, stackTrace) {
+      debugPrint('Could not save the difficulty: $error\n$stackTrace');
+    }
+    await loadBestScore();
+  }
+
+  /// Loads the stored level. Call once at startup, before [loadBestScore].
+  Future<void> loadDifficulty() async {
+    try {
+      final Difficulty stored = await _difficultyStore.load();
+      if (stored == _spawner.difficulty) return;
+      _spawner = _spawner.withDifficulty(stored);
+      _dealFreshBoard(bestScore: 0);
+      notifyListeners();
+    } catch (error, stackTrace) {
+      debugPrint('Could not load the difficulty: $error\n$stackTrace');
+    }
+  }
+
   void _dealFreshBoard({required int bestScore}) {
     _lastMovements = <TileMovement>[];
     final Board board = _spawner.initialBoard(_boardSize);
@@ -206,7 +247,7 @@ class GameController extends ChangeNotifier {
   /// Writes the best score out. Failure is logged, never thrown at the player.
   Future<void> _persistBestScore() async {
     try {
-      await _bestScoreStore.save(_boardSize, _state.bestScore);
+      await _bestScoreStore.save(_boardSize, difficulty, _state.bestScore);
     } catch (error, stackTrace) {
       debugPrint('Could not save the best score: $error\n$stackTrace');
     }
