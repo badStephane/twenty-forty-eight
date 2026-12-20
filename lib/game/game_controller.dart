@@ -9,6 +9,7 @@ import 'daily_challenge.dart';
 import 'difficulty.dart';
 import 'difficulty_store.dart';
 import 'direction.dart';
+import 'game_start.dart';
 import 'game_state.dart';
 import 'haptics.dart';
 import 'milestone.dart';
@@ -147,16 +148,56 @@ class GameController extends ChangeNotifier {
         _lastMovements,
       );
 
-  /// Brings the controller up: settings, then the game in progress.
+  /// Brings the controller up: settings, then the game the player asked for.
   ///
-  /// Order matters. A saved game carries its own board size and level, so it
-  /// is restored before anything that would deal a fresh board, and the best
-  /// score is loaded last because which record applies depends on both.
-  Future<void> start() async {
+  /// The single startup path, whichever button on the home screen led here.
+  /// Order matters in all three. The sound setting comes first because it
+  /// belongs to the app rather than to any one game, and the best score is
+  /// loaded last because which record applies depends on the size and the
+  /// level the game ends up with.
+  ///
+  /// Defaults to [GameStart.resume], which is what launching straight into
+  /// the board has always meant.
+  Future<void> start([GameStart intent = const GameStart.resume()]) async {
     await loadSoundPreference();
-    final bool resumed = await _resumeSavedGame();
-    if (!resumed) await loadDifficulty();
+    switch (intent) {
+      case ResumeSavedGame():
+        // A saved game carries its own board size and level, so it is
+        // restored before anything that would deal a fresh board.
+        final bool resumed = await _resumeSavedGame();
+        if (!resumed) await loadDifficulty();
+      case FreshGame(:final int boardSize, :final Difficulty difficulty):
+        _requireSupportedSize(boardSize);
+        _boardSize = boardSize;
+        _spawner = _spawner.copyWith(difficulty: difficulty);
+        _dealFreshBoard(bestScore: 0);
+        notifyListeners();
+        // Written out at once, and the level remembered: the home screen
+        // must offer to continue *this* game, not the one it replaced.
+        await _persistGame();
+        await _saveDifficulty(difficulty);
+      case DailyRun(:final DateTime moment):
+        // Loads its own record, from the daily store rather than this one.
+        await startDailyChallenge(moment);
+        return;
+    }
     await loadBestScore();
+  }
+
+  void _requireSupportedSize(int size) {
+    if (!availableBoardSizes.contains(size)) {
+      throw ArgumentError.value(size, 'size', 'Unsupported board size');
+    }
+  }
+
+  /// Remembers the level. A storage failure costs the next launch's default,
+  /// never the game being played.
+  Future<void> _saveDifficulty(Difficulty difficulty) async {
+    try {
+      await _difficultyStore.save(difficulty);
+    } catch (error, stackTrace) {
+      debugPrint('Could not save the difficulty: $error\n$stackTrace');
+    }
   }
 
   /// Puts a stored game back on the board. False when there is none.
@@ -438,9 +479,7 @@ class GameController extends ChangeNotifier {
   /// size. Does nothing when the size is already the current one, so tapping
   /// the size you are on does not wipe your game.
   Future<void> changeBoardSize(int size) async {
-    if (!availableBoardSizes.contains(size)) {
-      throw ArgumentError.value(size, 'size', 'Unsupported board size');
-    }
+    _requireSupportedSize(size);
     if (isPlayingDaily) return;
     if (size == _boardSize) return;
     _boardSize = size;
@@ -463,11 +502,7 @@ class GameController extends ChangeNotifier {
     _dealFreshBoard(bestScore: 0);
     notifyListeners();
     await _persistGame();
-    try {
-      await _difficultyStore.save(difficulty);
-    } catch (error, stackTrace) {
-      debugPrint('Could not save the difficulty: $error\n$stackTrace');
-    }
+    await _saveDifficulty(difficulty);
     await loadBestScore();
   }
 

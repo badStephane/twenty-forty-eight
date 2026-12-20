@@ -12,10 +12,12 @@ import 'game/board.dart';
 import 'game/daily_best_store.dart';
 import 'game/difficulty_store.dart';
 import 'game/haptics.dart';
+import 'game/game_start.dart';
 import 'game/saved_game_store.dart';
 import 'game/sound_player.dart';
 import 'game/sound_preference_store.dart';
 import 'ui/game_page.dart';
+import 'ui/home_page.dart';
 import 'ui/app_theme.dart';
 
 /// Root widget: owns theming and hands the game its storage.
@@ -52,6 +54,10 @@ class TwentyFortyEightApp extends StatelessWidget {
   final Haptics haptics;
 
   /// Opening position, instead of a random deal. See [GamePage.initialBoard].
+  ///
+  /// Supplying one also skips the home screen: a caller that has dealt the
+  /// board itself means to play it, not to be asked what to play. That is
+  /// how the widget tests open straight onto a known position.
   final Board? initialBoard;
 
   /// The real app: persistent storage and real audio.
@@ -73,12 +79,36 @@ class TwentyFortyEightApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppTheme.accent,
-          brightness: Brightness.dark,
+          brightness: Brightness.light,
         ),
         scaffoldBackgroundColor: AppTheme.background,
         useMaterial3: true,
       ),
-      home: GamePage(
+      home: initialBoard != null
+          ? _gamePage(const GameStart.resume())
+          // Builder, so the callback gets a context below the navigator
+          // this MaterialApp is about to build.
+          : Builder(
+              builder: (BuildContext context) => HomePage(
+                savedGameStore: savedGameStore,
+                bestScoreStore: bestScoreStore,
+                difficultyStore: difficultyStore,
+                dailyBestStore: dailyBestStore,
+                onPlay: (GameStart intent) => _play(context, intent),
+              ),
+            ),
+    );
+  }
+
+  /// Opens the chosen game, and returns when the player comes back — which
+  /// is the home screen's cue to re-read the save and the records.
+  Future<void> _play(BuildContext context, GameStart intent) {
+    return Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (BuildContext context) => _gamePage(intent),
+    ));
+  }
+
+  GamePage _gamePage(GameStart intent) => GamePage(
         bestScoreStore: bestScoreStore,
         soundPlayer: soundPlayer,
         soundPreferenceStore: soundPreferenceStore,
@@ -86,8 +116,7 @@ class TwentyFortyEightApp extends StatelessWidget {
         savedGameStore: savedGameStore,
         dailyBestStore: dailyBestStore,
         haptics: haptics,
+        start: intent,
         initialBoard: initialBoard,
-      ),
-    );
-  }
+      );
 }

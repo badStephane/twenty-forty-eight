@@ -21,6 +21,12 @@ Future<void> pumpGame(WidgetTester tester, {Board? board, int best = 0}) async {
     ),
   );
   await tester.pumpAndSettle();
+  // No board supplied means the app opens on its home screen; these tests
+  // are about the board, so they ask for a game the way a player does.
+  if (board == null) {
+    await tester.tap(find.text('New game'));
+    await tester.pumpAndSettle();
+  }
 }
 
 void main() {

@@ -9,6 +9,10 @@ Future<void> pumpGame(WidgetTester tester, {int best = 0}) async {
     TwentyFortyEightApp(bestScoreStore: InMemoryBestScoreStore(best)),
   );
   await tester.pumpAndSettle();
+  // The app opens on its home screen now, so the smoke test asks for a game
+  // the way a player would before checking the board is there.
+  await tester.tap(find.text('New game'));
+  await tester.pumpAndSettle();
 }
 
 /// Tile values currently on the board.

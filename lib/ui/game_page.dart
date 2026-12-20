@@ -10,24 +10,28 @@ import '../game/daily_challenge.dart';
 import '../game/direction.dart';
 import '../game/game_controller.dart';
 import '../game/difficulty_store.dart';
+import '../game/game_start.dart';
 import '../game/game_state.dart';
 import '../game/haptics.dart';
 import '../game/saved_game_store.dart';
 import '../game/sound_player.dart';
 import '../game/sound_preference_store.dart';
 import '../game/tile_spawner.dart';
+import 'app_theme.dart';
 import 'board_drag.dart';
-import 'board_size_selector.dart';
 import 'board_view.dart';
-import 'difficulty_selector.dart';
+import 'daily_label.dart';
 import 'direction_pad.dart';
 import 'milestone_celebration.dart';
 import 'next_goal_indicator.dart';
-import 'daily_challenge_toggle.dart';
 import 'outcome_overlay.dart';
 import 'score_panel.dart';
 
 /// The game screen: owns the controller and turns gestures into moves.
+///
+/// What game it brings up is the home screen's decision, carried in [start];
+/// the setup controls live there, so this screen is only the board, the
+/// score and the controls that act on the game in play.
 class GamePage extends StatefulWidget {
   const GamePage({
     required this.bestScoreStore,
@@ -37,6 +41,7 @@ class GamePage extends StatefulWidget {
     required this.savedGameStore,
     required this.dailyBestStore,
     required this.haptics,
+    this.start = const GameStart.resume(),
     this.initialBoard,
     super.key,
   });
@@ -50,6 +55,10 @@ class GamePage extends StatefulWidget {
   final SavedGameStore savedGameStore;
   final DailyBestStore dailyBestStore;
   final Haptics haptics;
+
+  /// Which game to bring up: the saved one, a fresh deal of a chosen size
+  /// and level, or the day's challenge.
+  final GameStart start;
 
   /// Opening position, instead of a random deal.
   ///
@@ -94,7 +103,7 @@ class _GamePageState extends State<GamePage>
       haptics: widget.haptics,
       initialBoard: widget.initialBoard,
     );
-    _controller.start();
+    _controller.start(widget.start);
   }
 
   @override
@@ -179,9 +188,8 @@ class _GamePageState extends State<GamePage>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        _header(context),
         _panel(),
-        const SizedBox(height: 12),
-        _setupControls(),
         const SizedBox(height: 12),
         _nextGoal(),
         const SizedBox(height: 10),
@@ -216,9 +224,8 @@ class _GamePageState extends State<GamePage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                _header(context),
                 _panel(),
-                const SizedBox(height: 12),
-                _setupControls(),
                 const SizedBox(height: 12),
                 _nextGoal(),
                 if (_showDirectionPad(context)) ...<Widget>[
@@ -244,45 +251,23 @@ class _GamePageState extends State<GamePage>
   bool _showDirectionPad(BuildContext context) =>
       MediaQuery.of(context).accessibleNavigation;
 
-  /// The two game-setup controls, side by side where there is room.
+  /// The way back to the home screen.
   ///
-  /// Wrap rather than Row: at three difficulty labels plus three sizes the
-  /// pair overflows a narrow phone, and dropping to a second line reads far
-  /// better than shrinking the labels until they are unreadable.
-  Widget _setupControls() {
-    final bool isDaily = _controller.isPlayingDaily;
-    return Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: <Widget>[
-        DailyChallengeToggle(
-          isPlayingDaily: isDaily,
-          onChanged: _onDailyChanged,
-        ),
-        // Both are dead while the challenge runs rather than hidden: a
-        // control that vanishes reads as a bug, one that greys out reads as
-        // a rule.
-        BoardSizeSelector(
-          selected: _controller.boardSize,
-          onChanged: isDaily ? null : _controller.changeBoardSize,
-        ),
-        DifficultySelector(
-          selected: _controller.difficulty,
-          onChanged: isDaily ? null : _controller.changeDifficulty,
-        ),
-      ],
+  /// A button rather than the system's edge swipe: this screen hands every
+  /// horizontal drag to the board, so the gesture that would normally go
+  /// back plays a move instead. Hidden when there is nothing to go back to,
+  /// which is how a test that opens straight onto the board sees it.
+  Widget _header(BuildContext context) {
+    if (!Navigator.canPop(context)) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: IconButton(
+        onPressed: () => Navigator.maybePop(context),
+        icon: const Icon(Icons.arrow_back_rounded),
+        color: AppTheme.bodyText,
+        tooltip: 'Back to the menu',
+      ),
     );
-  }
-
-  void _onDailyChanged(bool wantsDaily) {
-    if (wantsDaily) {
-      // The clock is read here, at the tap, so a session left open
-      // overnight starts the challenge of the day the player is actually in.
-      _controller.startDailyChallenge(DateTime.now());
-    } else {
-      _controller.leaveDailyChallenge();
-    }
   }
 
   /// The rung of the ladder the player is on, and the next one up.
@@ -301,7 +286,7 @@ class _GamePageState extends State<GamePage>
           challenge == null ? 'Best score' : "Today's best score",
       hint: challenge == null
           ? 'Swipe to move'
-          : 'Daily · ${DailyChallengeToggle.describe(challenge)}',
+          : 'Daily · ${describeChallengeDay(challenge)}',
       score: _controller.state.score,
       bestScore: _controller.state.bestScore,
       onRestart: _controller.restart,

@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:twenty_forty_eight/app.dart';
 import 'package:twenty_forty_eight/game/best_score_store.dart';
 import 'package:twenty_forty_eight/game/board.dart';
-import 'package:twenty_forty_eight/ui/board_view.dart';
 import 'package:twenty_forty_eight/ui/tile_view.dart';
 
 Future<void> pumpGame(
@@ -22,6 +21,13 @@ Future<void> pumpGame(
     ),
   );
   await tester.pumpAndSettle();
+  // With no board supplied the app opens on its home screen, so these tests
+  // ask it for a game the way a player would. The size and level selectors
+  // live there now, and are covered by the home screen's own tests.
+  if (board == null) {
+    await tester.tap(find.text('New game'));
+    await tester.pumpAndSettle();
+  }
 }
 
 List<int> tileValues(WidgetTester tester) => tester
@@ -69,27 +75,6 @@ void main() {
 
       // The pair merged into a 4, and a new tile joined it.
       expect(tileValues(tester), contains(4));
-    });
-  });
-
-  group('Board size selector', () {
-    testWidgets('offers 4x4, 5x5 and 6x6', (WidgetTester tester) async {
-      await pumpGame(tester);
-
-      expect(find.text('4×4'), findsOneWidget);
-      expect(find.text('5×5'), findsOneWidget);
-      expect(find.text('6×6'), findsOneWidget);
-    });
-
-    testWidgets('picking 6x6 rebuilds the board at that size',
-        (WidgetTester tester) async {
-      await pumpGame(tester);
-
-      await tester.tap(find.text('6×6'));
-      await tester.pumpAndSettle();
-
-      final BoardView view = tester.widget<BoardView>(find.byType(BoardView));
-      expect(view.board.size, 6);
     });
   });
 }
