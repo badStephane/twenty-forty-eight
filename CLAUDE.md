@@ -35,6 +35,17 @@ screenshot the user supplied, **not** on `2048.01.png`.
 the reference for colour. All colours live in `lib/ui/app_theme.dart` — no
 widget should hold a raw hex literal.
 
+## Difficulty
+
+`lib/game/difficulty.dart`. Levels differ only in `fourProbability`, and
+that is a constraint, not an oversight: the README fixes tile values (2 or
+4), the opening tile count (3-4) and random spawn placement, so every other
+lever would break the spec. Keep it that way unless the spec changes.
+
+Best scores are keyed by board size **and** level. `Difficulty.classic`
+deliberately keeps the old `best_score_<size>` key so records predating
+difficulty levels survive; only the other levels take a suffixed key.
+
 ## Sound
 
 Three effects (`lib/game/sound_effect.dart`), played through `audioplayers`.
