@@ -25,6 +25,16 @@ Practical consequences, decided 2026-12-19:
   there for desktop.
 - Landscape still matters: phones rotate, so the side-by-side layout stays.
 
+## Visual theme: dark, not the README screenshot
+
+Decided 2026-12-20, at the user's request: the app uses a dark brown theme
+with amber accents and motion streaks behind sliding tiles, modelled on a
+screenshot the user supplied, **not** on `2048.01.png`.
+
+`2048.01.png` is still the spec for *layout and features*; it is no longer
+the reference for colour. All colours live in `lib/ui/app_theme.dart` — no
+widget should hold a raw hex literal.
+
 ## Expected stack
 
 Flutter / Dart. The README links to Flutter's animation docs, and the project lives under `mobile-dev/`, so Flutter is the intended target rather than a web or native implementation. Confirm with the user before choosing anything else.
