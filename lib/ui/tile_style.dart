@@ -7,25 +7,27 @@ class TileStyle {
   const TileStyle._({
     required this.background,
     required this.foreground,
+    required this.hasGlow,
     required this.fontSizeFactor,
   });
 
   final Color background;
   final Color foreground;
 
+  /// Only the 2048 tile: it repeats the logo, coral halo included.
+  final bool hasGlow;
+
   /// Share of the cell's width used for the digits. Longer numbers need
   /// smaller text to keep fitting the cell.
   final double fontSizeFactor;
 
-  /// Values up to 4 keep dark text; the warmer tiles above take light.
-  static const int _lastDarkTextValue = 4;
-
   static TileStyle of(int value) {
+    final (Color background, Color digits) =
+        AppTheme.tiles[value] ?? AppTheme.tileBeyond;
     return TileStyle._(
-      background: AppTheme.tileBackgrounds[value] ?? AppTheme.tileBeyond,
-      foreground: value <= _lastDarkTextValue
-          ? AppTheme.tileDarkText
-          : AppTheme.tileLightText,
+      background: background,
+      foreground: digits,
+      hasGlow: value == AppTheme.glowingTile,
       fontSizeFactor: _fontSizeFactorFor(value),
     );
   }

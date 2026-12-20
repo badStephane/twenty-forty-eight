@@ -32,7 +32,7 @@ class SoundToggle extends StatelessWidget {
         tooltip: label,
         icon: Icon(isSoundOn ? Icons.volume_up : Icons.volume_off),
         color: AppTheme.bodyText,
-        style: IconButton.styleFrom(backgroundColor: AppTheme.scoreTile),
+        style: IconButton.styleFrom(backgroundColor: AppTheme.controlSurface),
       ),
     );
   }

@@ -2,57 +2,78 @@ import 'package:flutter/material.dart';
 
 /// Every colour the game uses, in one place.
 ///
-/// They were scattered as raw hex across five widgets, which made the move to
-/// a dark theme a hunt rather than an edit. Keep new colours here.
+/// Taken from the "Fusion + Swipe" logo kit (`design/brand/`): ink, merge
+/// coral and cream. The kit's rule is that **coral belongs to the merged
+/// tile**, so no control is painted with it: buttons use ink. Keep new
+/// colours here; no widget should hold a raw hex literal.
 class AppTheme {
   const AppTheme._();
 
+  // The three brand colours.
+  static const Color ink = Color(0xFF1D2340);
+  static const Color coral = Color(0xFFFF5A36);
+  static const Color cream = Color(0xFFF6F2EA);
+
   // Page and board.
-  static const Color background = Color(0xFF332A21);
-  static const Color boardBackground = Color(0xFF473C30);
-  static const Color emptyCell = Color(0xFF574A3C);
+  static const Color background = cream;
+  static const Color boardBackground = Color(0xFFCFC2AE);
+  static const Color emptyCell = Color(0xFFDED3C2);
 
   // Text and chrome.
-  static const Color title = Color(0xFFF2EBE3);
-  static const Color bodyText = Color(0xFFCBBFB2);
-  static const Color scoreTile = Color(0xFF574A3C);
-  static const Color scoreLabel = Color(0xFFCBBFB2);
-  static const Color scoreValue = Colors.white;
-  static const Color accent = Color(0xFFE8B23A);
+  static const Color title = ink;
 
-  /// Text and icons drawn on top of [accent]; the accent is bright enough
-  /// that white on it fails contrast.
-  static const Color onAccent = Color(0xFF332A21);
+  /// Secondary text and icons: ink, softened, still AA on the page and on
+  /// [controlSurface].
+  static const Color bodyText = Color(0xFF454A63);
 
-  /// The restart control, bright on purpose: it is the one thing a player
-  /// hunts for mid-game.
-  static const Color restart = Color(0xFFF2D04B);
+  /// Behind the small round controls (undo, sound, arrows, chips). A step
+  /// darker than the page so they read as buttons without shouting.
+  static const Color controlSurface = Color(0xFFE6DCCB);
+
+  static const Color scoreTile = ink;
+  static const Color scoreLabel = boardBackground;
+  static const Color scoreValue = cream;
+  static const Color accent = ink;
+  static const Color onAccent = cream;
 
   // End of game.
-  static const Color overlayVeil = Color(0xB3332A21);
-  static const Color overlayCard = Color(0xFF473B2F);
+  static const Color overlayVeil = Color(0xBFF6F2EA);
+  static const Color overlayCard = ink;
+  static const Color overlayText = cream;
 
-  // Tiles.
-  static const Color tileDarkText = Color(0xFF6B6058);
-  static const Color tileLightText = Color(0xFFF9F6F2);
+  /// The prominent button on the end-of-game card: cream on the ink card,
+  /// because the usual ink accent would vanish into it.
+  static const Color overlayAction = cream;
+  static const Color onOverlayAction = ink;
 
-  static const Map<int, Color> tileBackgrounds = <int, Color>{
-    2: Color(0xFFEEE4DA),
-    4: Color(0xFFC8C2B3),
-    8: Color(0xFFF2B179),
-    16: Color(0xFFF28C60),
-    32: Color(0xFFF2614B),
-    64: Color(0xFFE8503A),
-    128: Color(0xFFEDD074),
-    256: Color(0xFFEDC850),
-    512: Color(0xFFEDC53F),
-    1024: Color(0xFFEDBE2E),
-    2048: Color(0xFFEDB61D),
+  /// The secondary action on the end-of-game card.
+  static const Color restart = cream;
+
+  // Tiles: cream, warming to coral as merges heat up, then into ink. The
+  // 2048 tile is the logo itself: ink with coral digits, and a coral glow.
+  static const Map<int, (Color background, Color digits)> tiles =
+      <int, (Color, Color)>{
+    2: (cream, ink),
+    4: (Color(0xFFEFE3CF), ink),
+    8: (Color(0xFFFFD3B8), ink),
+    16: (Color(0xFFFFB08F), ink),
+    32: (Color(0xFFFF8A65), ink),
+    64: (coral, ink),
+    128: (Color(0xFFE8443A), ink),
+    256: (Color(0xFFC2364A), cream),
+    512: (Color(0xFF8E2F5A), cream),
+    1024: (Color(0xFF5A2D63), cream),
+    2048: (ink, coral),
   };
 
   /// Anything past 2048, which the palette does not name.
-  static const Color tileBeyond = Color(0xFF3C3A32);
+  static const (Color, Color) tileBeyond = (Color(0xFF0F1226), cream);
 
-  /// Streaks drawn behind a tile in motion.
-  static const Color motionTrail = Color(0xFFFFFFFF);
+  /// The tile that carries the halo.
+  static const int glowingTile = 2048;
+  static const Color tileGlow = coral;
+
+  /// Streaks drawn behind a tile in motion: ink, like the three speed lines
+  /// of the logo.
+  static const Color motionTrail = ink;
 }

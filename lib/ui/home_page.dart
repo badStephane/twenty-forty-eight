@@ -10,6 +10,7 @@ import '../game/game_start.dart';
 import '../game/saved_game.dart';
 import '../game/saved_game_store.dart';
 import 'app_theme.dart';
+import 'brand_mark.dart';
 import 'board_size_selector.dart';
 import 'difficulty_selector.dart';
 import 'home_records.dart';
@@ -215,10 +216,25 @@ class _HomePageState extends State<HomePage> {
 class _Title extends StatelessWidget {
   const _Title();
 
+  /// The home screen is where the brand gets room: the logo at full size,
+  /// speed lines and all, rather than the small one of the game header.
+  static const double _logoSize = 96;
+
+  /// Below this screen height (a phone on its side) the logo is left out:
+  /// it would push "New game" off the bottom of the screen, and the
+  /// buttons matter more than the branding.
+  static const double _minHeightForLogo = 600;
+
   @override
   Widget build(BuildContext context) {
+    final bool hasRoomForLogo =
+        MediaQuery.sizeOf(context).height >= _minHeightForLogo;
     return Column(
       children: <Widget>[
+        if (hasRoomForLogo) ...<Widget>[
+          const BrandMark(size: _logoSize),
+          const SizedBox(height: 4),
+        ],
         Text(
           '2048',
           style: Theme.of(context).textTheme.displayMedium?.copyWith(

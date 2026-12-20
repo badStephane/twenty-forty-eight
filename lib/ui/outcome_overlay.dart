@@ -33,7 +33,7 @@ class OutcomeOverlay extends StatelessWidget {
   /// hard to read.
   static const Color _card = AppTheme.overlayCard;
 
-  static const Color _text = AppTheme.title;
+  static const Color _text = AppTheme.overlayText;
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +120,8 @@ class OutcomeAction extends StatelessWidget {
     return FilledButton(
       onPressed: onPressed,
       style: FilledButton.styleFrom(
-        backgroundColor: AppTheme.accent,
-        foregroundColor: AppTheme.onAccent,
+        backgroundColor: AppTheme.overlayAction,
+        foregroundColor: AppTheme.onOverlayAction,
         padding: padding,
       ),
       child: Text(label),

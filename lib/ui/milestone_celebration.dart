@@ -99,7 +99,7 @@ class _MilestoneCelebrationState extends State<MilestoneCelebration>
           borderRadius: BorderRadius.circular(12),
           boxShadow: <BoxShadow>[
             BoxShadow(
-              color: AppTheme.background.withValues(alpha: 0.45),
+              color: AppTheme.ink.withValues(alpha: 0.25),
               blurRadius: 18,
             ),
           ],

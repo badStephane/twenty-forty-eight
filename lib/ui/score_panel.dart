@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
+import 'brand_mark.dart';
 import 'sound_toggle.dart';
 import 'undo_button.dart';
 
@@ -50,12 +51,19 @@ class ScorePanel extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
-                child: Text(
-                  '2048',
-                  style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: _titleColour,
-                      ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: <Widget>[
+                    const BrandMark(size: BrandMark.speedLinesMinSize),
+                    const SizedBox(width: 8),
+                    Text(
+                      '2048',
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: _titleColour,
+                          ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -152,7 +160,7 @@ class _ScoreTile extends StatelessWidget {
           Text(
             '$value',
             style: const TextStyle(
-              color: Colors.white,
+              color: AppTheme.scoreValue,
               fontSize: 20,
               fontWeight: FontWeight.bold,
             ),

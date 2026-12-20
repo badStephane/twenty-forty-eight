@@ -9,6 +9,7 @@ import 'package:twenty_forty_eight/game/difficulty_store.dart';
 import 'package:twenty_forty_eight/game/game_start.dart';
 import 'package:twenty_forty_eight/game/saved_game.dart';
 import 'package:twenty_forty_eight/game/saved_game_store.dart';
+import 'package:twenty_forty_eight/ui/brand_mark.dart';
 import 'package:twenty_forty_eight/ui/home_page.dart';
 
 final DateTime theDay = DateTime(2026, 12, 20);
@@ -54,6 +55,30 @@ Future<void> pumpHome(
 }
 
 void main() {
+  group('Brand', () {
+    testWidgets('greets the player with the logo, speed lines included',
+        (WidgetTester tester) async {
+      await pumpHome(tester);
+
+      final BrandMark mark = tester.widget(find.byType(BrandMark));
+      expect(BrandMark.showsSpeedLinesAt(mark.size), isTrue);
+      expect(find.bySemanticsLabel('2048 logo'), findsOneWidget);
+    });
+
+    testWidgets('leaves the logo out on a phone turned sideways',
+        (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1600, 700);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await pumpHome(tester);
+
+      expect(find.byType(BrandMark), findsNothing);
+      expect(find.text('2048'), findsOneWidget);
+    });
+  });
+
   group('Continue', () {
     testWidgets('is offered, with its score, when a game is saved',
         (WidgetTester tester) async {

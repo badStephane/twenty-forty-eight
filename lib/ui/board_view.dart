@@ -166,7 +166,8 @@ class _BoardViewState extends State<BoardView>
               height: cell,
               decoration: BoxDecoration(
                 color: AppTheme.emptyCell,
-                borderRadius: BorderRadius.circular(cell * 0.08),
+                borderRadius:
+                    BorderRadius.circular(cell * TileView.cornerRadiusFactor),
               ),
             ),
           ),

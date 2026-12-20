@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../game/tile.dart';
+import 'app_theme.dart';
 import 'tile_style.dart';
 
 /// One numbered tile, drawn to fill the cell it is placed in.
@@ -12,7 +13,14 @@ class TileView extends StatelessWidget {
   /// Side of the square cell, in logical pixels.
   final double size;
 
-  static const double _cornerRadiusFactor = 0.08;
+  /// Rounder than a classic 2048 tile, to match the tiles of the logo.
+  /// Empty cells use the same value, so a tile lands exactly on its slot.
+  static const double cornerRadiusFactor = 0.16;
+
+  /// The coral ring of the 2048 tile, as a share of the cell.
+  static const double _glowRingFactor = 0.035;
+  static const double _glowBlurFactor = 0.18;
+  static const double _glowOpacity = 0.55;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +30,21 @@ class TileView extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: style.background,
-        borderRadius: BorderRadius.circular(size * _cornerRadiusFactor),
+        borderRadius: BorderRadius.circular(size * cornerRadiusFactor),
+        border: style.hasGlow
+            ? Border.all(
+                color: AppTheme.tileGlow,
+                width: size * _glowRingFactor,
+              )
+            : null,
+        boxShadow: style.hasGlow
+            ? <BoxShadow>[
+                BoxShadow(
+                  color: AppTheme.tileGlow.withValues(alpha: _glowOpacity),
+                  blurRadius: size * _glowBlurFactor,
+                ),
+              ]
+            : null,
       ),
       alignment: Alignment.center,
       child: FittedBox(

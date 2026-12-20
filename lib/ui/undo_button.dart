@@ -27,10 +27,10 @@ class UndoButton extends StatelessWidget {
         color: AppTheme.bodyText,
         disabledColor: AppTheme.bodyText.withValues(alpha: 0.3),
         style: IconButton.styleFrom(
-          backgroundColor: AppTheme.scoreTile,
+          backgroundColor: AppTheme.controlSurface,
           // Material drops the background when disabled, which left the
           // control looking absent rather than unavailable.
-          disabledBackgroundColor: AppTheme.scoreTile,
+          disabledBackgroundColor: AppTheme.controlSurface,
         ),
       ),
     );

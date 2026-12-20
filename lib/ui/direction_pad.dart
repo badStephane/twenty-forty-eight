@@ -43,7 +43,7 @@ class DirectionPad extends StatelessWidget {
         color: AppTheme.title,
         tooltip: label,
         style: IconButton.styleFrom(
-          backgroundColor: AppTheme.scoreTile,
+          backgroundColor: AppTheme.controlSurface,
         ),
       ),
     );
