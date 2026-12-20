@@ -35,6 +35,18 @@ screenshot the user supplied, **not** on `2048.01.png`.
 the reference for colour. All colours live in `lib/ui/app_theme.dart` — no
 widget should hold a raw hex literal.
 
+## Undo and haptics
+
+Undo keeps one `GameState` in memory and puts it back; it is cleared by any
+fresh deal, survives a game over on purpose, and never rolls back the best
+score. Do not grow it into a history without being asked — one step is the
+design, not a limitation.
+
+`Haptics` (`lib/game/haptics.dart`) is an interface like `SoundPlayer`, so
+tests assert on what would have been felt. There is deliberately no mute
+setting. A simulator has no motor: strengths can only be judged on a real
+device.
+
 ## Saved games
 
 `lib/game/saved_game.dart` holds the game in progress; the JSON lives in

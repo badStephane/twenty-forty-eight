@@ -6,6 +6,7 @@ import 'difficulty.dart';
 import 'difficulty_store.dart';
 import 'direction.dart';
 import 'game_state.dart';
+import 'haptics.dart';
 import 'move_result.dart';
 import 'saved_game.dart';
 import 'saved_game_store.dart';
@@ -28,6 +29,7 @@ class GameController extends ChangeNotifier {
     required TileSpawner spawner,
     required BestScoreStore bestScoreStore,
     SoundPlayer soundPlayer = const SilentSoundPlayer(),
+    Haptics haptics = const SilentHaptics(),
     SoundPreferenceStore? soundPreferenceStore,
     DifficultyStore? difficultyStore,
     SavedGameStore? savedGameStore,
@@ -38,6 +40,7 @@ class GameController extends ChangeNotifier {
         _savedGameStore = savedGameStore ?? InMemorySavedGameStore(),
         _bestScoreStore = bestScoreStore,
         _soundPlayer = soundPlayer,
+        _haptics = haptics,
         _soundPreferenceStore =
             soundPreferenceStore ?? InMemorySoundPreferenceStore(),
         _boardSize = boardSize {
@@ -75,6 +78,7 @@ class GameController extends ChangeNotifier {
   /// changes, so the two can never drift apart.
   Difficulty get difficulty => _spawner.difficulty;
   final SoundPlayer _soundPlayer;
+  final Haptics _haptics;
   final SoundPreferenceStore _soundPreferenceStore;
 
   /// Sound starts on, and is turned off only by a stored choice or the
@@ -90,6 +94,16 @@ class GameController extends ChangeNotifier {
   late GameState _state;
 
   GameState get state => _state;
+
+  /// The state from just before the last move, or null when there is
+  /// nothing to go back to.
+  ///
+  /// One step only. Keeping a full history would let a player walk back out
+  /// of every mistake, which is no longer the same game. It also lives in
+  /// memory only: undo is for the move you just regretted, not for last week.
+  GameState? _undoState;
+
+  bool get canUndo => _undoState != null;
 
   /// Movements from the most recent move, for the UI to animate.
   List<TileMovement> _lastMovements = <TileMovement>[];
@@ -182,8 +196,14 @@ class GameController extends ChangeNotifier {
     final MoveResult result = _state.board.move(direction);
     if (!result.hasChanged) {
       _lastMovements = <TileMovement>[];
+      // Nothing moved and nothing sounds. Without this the swipe is
+      // indistinguishable from the game having stopped responding.
+      _feel(_haptics.blocked);
       return;
     }
+
+    // Snapshot before anything changes, so undo returns to exactly here.
+    _undoState = _state;
 
     final Board boardWithNewTile = _spawner.spawn(result.board);
     final int score = _state.score + result.gainedScore;
@@ -211,8 +231,16 @@ class GameController extends ChangeNotifier {
     // the moment. Otherwise a merge outranks the plain slide tick.
     if (_state.isGameOver) {
       _play(SoundEffect.gameOver);
+      _feel(_haptics.gameOver);
+    } else if (hasJustWon) {
+      _play(SoundEffect.merge);
+      _feel(_haptics.win);
+    } else if (result.gainedScore > 0) {
+      _play(SoundEffect.merge);
+      _feel(_haptics.merge);
     } else {
-      _play(result.gainedScore > 0 ? SoundEffect.merge : SoundEffect.move);
+      // No buzz on a plain slide: felt on every swipe it would be noise.
+      _play(SoundEffect.move);
     }
 
     notifyListeners();
@@ -222,6 +250,23 @@ class GameController extends ChangeNotifier {
     if (_state.isGameOver || hasJustWon) {
       _persistBestScore();
     }
+  }
+
+  /// Steps back to just before the last move.
+  ///
+  /// Available once per move, and after a game has ended — rescuing a game
+  /// you did not mean to lose is most of the point.
+  ///
+  /// The best score is left standing: it was genuinely reached, and walking
+  /// it back would make the record a function of how often you undo.
+  void undo() {
+    final GameState? previous = _undoState;
+    if (previous == null) return;
+    _undoState = null;
+    _lastMovements = <TileMovement>[];
+    _state = previous.copyWith(bestScore: _state.bestScore);
+    notifyListeners();
+    _persistGame();
   }
 
   /// Dismisses the win and carries on with the same board.
@@ -256,6 +301,18 @@ class GameController extends ChangeNotifier {
       notifyListeners();
     } catch (error, stackTrace) {
       debugPrint('Could not load the sound setting: $error\n$stackTrace');
+    }
+  }
+
+  /// Fires one haptic.
+  ///
+  /// Swallows failures for the same reason [_play] does: a device whose
+  /// motor refuses must still be playable.
+  void _feel(void Function() buzz) {
+    try {
+      buzz();
+    } catch (error, stackTrace) {
+      debugPrint('Could not play a haptic: $error\n$stackTrace');
     }
   }
 
@@ -331,6 +388,8 @@ class GameController extends ChangeNotifier {
 
   void _dealFreshBoard({required int bestScore}) {
     _lastMovements = <TileMovement>[];
+    // A new board has no past worth returning to.
+    _undoState = null;
     final Board board = _spawner.initialBoard(_boardSize);
     _state = GameState(
       board: board,

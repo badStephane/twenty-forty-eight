@@ -178,6 +178,43 @@ forced: a save carries its own board size and level, so it must be restored
 before anything that deals a fresh board, and the best score comes last
 because which record applies depends on both.
 
+## 8d. Undo goes back one move, not many
+
+Boards are immutable, so undo is just keeping the previous `GameState` and
+putting it back — §2 paying for itself a second time.
+
+One step, deliberately. A full history would let a player walk back out of
+every mistake, which is a different and much easier game. One step covers
+what undo is actually for: the swipe you regretted before your thumb left
+the screen.
+
+Two consequences worth stating. Undo works **after** the game has ended —
+rescuing a game you did not mean to lose is most of the point, and refusing
+there would be perverse. And the best score is **not** rolled back: it was
+genuinely reached, and walking it back would make the record a function of
+how often you press undo.
+
+The snapshot lives in memory only. Undo is for the move you just made, not
+for last week, so it does not belong in the save file.
+
+## 8e. Haptics report what nothing else does
+
+A merge, a win and a game over each get a buzz, scaled so the game has a
+shape you can feel without looking.
+
+A plain slide gets none: felt on every swipe it would be noise rather than
+information.
+
+The interesting one is the **blocked** swipe. Swiping into a wall changes
+nothing, makes no sound and moves no tile — which is indistinguishable from
+the app having frozen. A selection tick there is the only feedback the
+player gets, and it is the single most useful haptic in the game.
+
+There is no mute setting for haptics, and that is not an omission. Haptics
+are what a player relies on *instead* of sound in a quiet place, so tying
+them to the sound toggle would be backwards; both platforms already offer a
+system-wide switch.
+
 ## 9. Best scores are split by board size and by level
 
 A 6x6 board gives far more room to combine; an easy game deals no 4s at all.
@@ -265,9 +302,10 @@ verified that way.
 
 ## Known limitations
 
-- **No undo.** Boards are immutable and movements are already recorded, so the
-  history needed for it is there; nothing consumes it.
 - **Scores are not comparable across installs.** Storage is local only.
+- **Haptics are unverified by machine.** A simulator has no motor and a test
+  can only assert that a buzz was *requested*. Whether the strengths feel
+  right was judged on a device, by hand.
 - **`package:flutter/material.dart` is deprecated** in the Flutter version used
   here, in favour of a `material_ui` package that is neither in the SDK nor
   resolvable from pub. `flutter analyze` therefore reports one deprecation per

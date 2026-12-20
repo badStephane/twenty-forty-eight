@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'app_theme.dart';
 import 'sound_toggle.dart';
+import 'undo_button.dart';
 
 /// The game's title, the two live scores and the restart control.
 class ScorePanel extends StatelessWidget {
@@ -10,6 +11,7 @@ class ScorePanel extends StatelessWidget {
     required this.onRestart,
     required this.isSoundOn,
     required this.onToggleSound,
+    required this.onUndo,
     super.key,
   });
 
@@ -18,6 +20,9 @@ class ScorePanel extends StatelessWidget {
   final VoidCallback onRestart;
   final bool isSoundOn;
   final VoidCallback onToggleSound;
+
+  /// Null when there is nothing to undo.
+  final VoidCallback? onUndo;
 
   static const Color _titleColour = AppTheme.title;
 
@@ -65,10 +70,12 @@ class ScorePanel extends StatelessWidget {
           children: <Widget>[
             const Flexible(
               child: Text(
-                'Swipe to move the tiles',
+                'Swipe to move',
                 style: TextStyle(color: _titleColour),
               ),
             ),
+            UndoButton(onUndo: onUndo),
+            const SizedBox(width: 4),
             SoundToggle(isSoundOn: isSoundOn, onToggle: onToggleSound),
             const SizedBox(width: 8),
             FilledButton(

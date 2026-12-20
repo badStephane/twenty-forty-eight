@@ -9,6 +9,7 @@ import '../game/direction.dart';
 import '../game/game_controller.dart';
 import '../game/difficulty_store.dart';
 import '../game/game_state.dart';
+import '../game/haptics.dart';
 import '../game/saved_game_store.dart';
 import '../game/sound_player.dart';
 import '../game/sound_preference_store.dart';
@@ -28,6 +29,7 @@ class GamePage extends StatefulWidget {
     required this.soundPreferenceStore,
     required this.difficultyStore,
     required this.savedGameStore,
+    required this.haptics,
     this.initialBoard,
     super.key,
   });
@@ -39,6 +41,7 @@ class GamePage extends StatefulWidget {
   final SoundPreferenceStore soundPreferenceStore;
   final DifficultyStore difficultyStore;
   final SavedGameStore savedGameStore;
+  final Haptics haptics;
 
   /// Opening position, instead of a random deal.
   ///
@@ -73,6 +76,7 @@ class _GamePageState extends State<GamePage> {
       soundPreferenceStore: widget.soundPreferenceStore,
       difficultyStore: widget.difficultyStore,
       savedGameStore: widget.savedGameStore,
+      haptics: widget.haptics,
       initialBoard: widget.initialBoard,
     );
     _controller.start();
@@ -246,6 +250,7 @@ class _GamePageState extends State<GamePage> {
       onRestart: _controller.restart,
       isSoundOn: _controller.isSoundOn,
       onToggleSound: _controller.toggleSound,
+      onUndo: _controller.canUndo ? _controller.undo : null,
     );
   }
 
